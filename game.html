@@ -1,0 +1,3081 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chess Game | NaughtyChess</title>
+  <!-- Preconnect for faster loading -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/custom.css">
+  <style>
+    .chess-board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      aspect-ratio: 1;
+      position: relative;
+    }
+
+    .chess-square {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.5rem, 5vw, 3rem);
+      cursor: pointer;
+      transition: all 0.15s;
+      position: relative;
+    }
+
+    .chess-square.light {
+      background: linear-gradient(135deg, #f0d9b5 0%, #e8d0a9 100%);
+    }
+
+    .chess-square.dark {
+      background: linear-gradient(135deg, #b58863 0%, #a67b5b 100%);
+    }
+
+    .chess-square.valid-move::after {
+      content: '';
+      position: absolute;
+      width: 30%;
+      height: 30%;
+      background: rgba(34, 211, 238, 0.6);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .chess-square.capture-move::after {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border: 4px solid rgba(239, 68, 68, 0.8);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .chess-square.last-move {
+      box-shadow: inset 0 0 0 3px #22c55e;
+    }
+
+    /* Check effects - Golden yellow for white king, Red for black king */
+    .chess-square.white-in-check {
+      box-shadow: inset 0 0 25px 10px rgba(255, 200, 0, 0.9), inset 0 0 0 3px #fbbf24 !important;
+      animation: white-check-pulse 0.6s ease-in-out infinite;
+    }
+
+    .chess-square.black-in-check {
+      box-shadow: inset 0 0 25px 10px rgba(239, 68, 68, 0.9), inset 0 0 0 3px #ef4444 !important;
+      animation: black-check-pulse 0.6s ease-in-out infinite;
+    }
+
+    @keyframes white-check-pulse {
+
+      0%,
+      100% {
+        box-shadow: inset 0 0 25px 10px rgba(255, 200, 0, 0.9), inset 0 0 0 3px #fbbf24;
+      }
+
+      50% {
+        box-shadow: inset 0 0 40px 15px rgba(255, 215, 0, 1), inset 0 0 0 4px #facc15;
+      }
+    }
+
+    @keyframes black-check-pulse {
+
+      0%,
+      100% {
+        box-shadow: inset 0 0 25px 10px rgba(239, 68, 68, 0.9), inset 0 0 0 3px #ef4444;
+      }
+
+      50% {
+        box-shadow: inset 0 0 40px 15px rgba(248, 113, 113, 1), inset 0 0 0 4px #f87171;
+      }
+    }
+
+    .chess-square:hover {
+      filter: brightness(1.08);
+    }
+
+    .piece {
+      user-select: none;
+      filter: drop-shadow(2px 3px 4px rgba(0, 0, 0, 0.5));
+      pointer-events: none;
+    }
+
+    /* Sliding piece animation */
+    .piece-sliding {
+      position: absolute;
+      z-index: 100;
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      pointer-events: none;
+    }
+
+    /* Board themes */
+    .board-classic .chess-square.light {
+      background: linear-gradient(145deg, #f5f5f5 0%, #e8e8e8 100%);
+    }
+
+    .board-classic .chess-square.dark {
+      background: linear-gradient(145deg, #4a4a4a 0%, #3d3d3d 100%);
+    }
+
+    .board-wood .chess-square.light {
+      background: linear-gradient(145deg, #f0d9b5 0%, #e6c9a0 100%);
+    }
+
+    .board-wood .chess-square.dark {
+      background: linear-gradient(145deg, #b58863 0%, #9c7350 100%);
+    }
+
+    .board-blue .chess-square.light {
+      background: linear-gradient(145deg, #dee3e6 0%, #d0d7db 100%);
+    }
+
+    .board-blue .chess-square.dark {
+      background: linear-gradient(145deg, #5b8ab5 0%, #4a7aa5 100%);
+    }
+
+    .board-green .chess-square.light {
+      background: linear-gradient(145deg, #eeeed2 0%, #e2e2c2 100%);
+    }
+
+    .board-green .chess-square.dark {
+      background: linear-gradient(145deg, #769656 0%, #658544 100%);
+    }
+
+    .board-purple .chess-square.light {
+      background: linear-gradient(145deg, #e8e0f0 0%, #dcd0e8 100%);
+    }
+
+    .board-purple .chess-square.dark {
+      background: linear-gradient(145deg, #8b5fa8 0%, #7a4e97 100%);
+    }
+  </style>
+</head>
+
+<body class="min-h-screen text-stone-100">
+  <!-- Navigation -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-neutral-950/70 border-b border-amber-900/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex items-center justify-between">
+        <button id="back-btn" class="flex items-center gap-2 text-stone-400 hover:text-amber-400 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+          </svg>
+          <span>Back</span>
+        </button>
+        <h1 class="text-lg font-bold" id="game-title">Chess Game</h1>
+        <button id="resign-btn"
+          class="px-3 py-1.5 rounded-lg bg-red-500/20 text-red-400 text-sm hover:bg-red-500/30 transition-colors">
+          Resign
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="challenge-wait"
+    class="hidden fixed inset-0 z-50 bg-neutral-950/90 backdrop-blur flex items-center justify-center px-4">
+    <div
+      class="w-full max-w-lg rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-slate-900 to-slate-950 p-6 shadow-2xl text-center space-y-3">
+      <div class="w-12 h-12 mx-auto rounded-xl bg-amber-500/10 border border-cyan-500/30 grid place-items-center">
+        <svg class="w-6 h-6 text-amber-400 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <circle class="opacity-30" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
+      </div>
+      <div>
+        <p class="text-sm uppercase tracking-[0.25em] text-amber-400">Challenge</p>
+        <h2 id="wait-title" class="text-xl font-bold">Waiting for your friend...</h2>
+        <p id="wait-subtitle" class="text-stone-400 text-sm">We will start as soon as they accept.</p>
+      </div>
+      <button id="wait-cancel"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-stone-700 text-stone-300 hover:bg-neutral-800 transition-colors">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+        Cancel & go back
+      </button>
+    </div>
+  </div>
+
+  <!-- Confirm Modal (replaces native confirm) -->
+  <div id="confirm-modal"
+    class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur flex items-center justify-center px-4">
+    <div class="w-full max-w-md rounded-2xl border border-white/10 bg-neutral-900/95 shadow-2xl p-6">
+      <div class="flex items-start gap-3">
+        <div class="w-11 h-11 rounded-xl bg-red-500/15 border border-red-500/30 grid place-items-center text-red-300">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01M5.07 19h13.86A2 2 0 0020.9 16.7L13.8 4.7a2 2 0 00-3.6 0l-7.1 12a2 2 0 001.8 2.3z" />
+          </svg>
+        </div>
+        <div class="flex-1">
+          <p id="confirm-title" class="text-lg font-semibold">Are you sure?</p>
+          <p id="confirm-message" class="text-sm text-stone-400 mt-1">This action cannot be undone.</p>
+          <div class="mt-5 grid grid-cols-2 gap-3">
+            <button id="confirm-cancel"
+              class="py-3 rounded-xl border border-stone-700 text-stone-300 hover:bg-neutral-800 transition-colors">Cancel</button>
+            <button id="confirm-ok"
+              class="py-3 rounded-xl bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-400 hover:to-orange-400 font-semibold text-white transition-colors">Yes,
+              continue</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pawn Promotion Modal -->
+  <div id="promotion-modal"
+    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur flex items-center justify-center px-4">
+    <div
+      class="w-full max-w-xs rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-slate-900 to-slate-950 shadow-2xl p-5">
+      <h3 class="text-center text-lg font-bold mb-4 text-amber-400">Promote Pawn</h3>
+      <div id="promotion-pieces" class="grid grid-cols-4 gap-3">
+        <!-- Pieces will be added dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 py-4">
+    <div class="grid lg:grid-cols-3 gap-4">
+      <!-- Game Area -->
+      <div class="lg:col-span-2">
+        <!-- Opponent Info -->
+        <div class="glass-card p-3 rounded-xl border border-amber-900/20 mb-3 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div id="opponent-avatar"
+              class="w-10 h-10 rounded-lg bg-gradient-to-br from-red-400 to-orange-500 grid place-items-center font-bold">
+              AI</div>
+            <div>
+              <div class="font-medium" id="opponent-name">AI Opponent</div>
+              <div class="text-xs text-stone-400" id="opponent-rating">Rating: ---</div>
+            </div>
+          </div>
+          <div id="opponent-timer" class="text-xl font-mono font-bold text-stone-300">10:00</div>
+        </div>
+
+        <!-- Chess Board -->
+        <div class="glass-card p-2 sm:p-4 rounded-2xl border border-amber-900/20">
+          <div id="chess-board" class="chess-board rounded-lg overflow-hidden shadow-xl"></div>
+        </div>
+
+        <!-- Player Info -->
+        <div class="glass-card p-3 rounded-xl border border-amber-900/20 mt-3 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div id="player-avatar"
+              class="w-10 h-10 rounded-lg bg-gradient-to-br from-amber-400 to-rose-500 grid place-items-center font-bold">
+              ?</div>
+            <div>
+              <div class="font-medium" id="player-name">Loading...</div>
+              <div class="text-xs text-stone-400" id="player-rating">Rating: 500</div>
+            </div>
+          </div>
+          <div id="player-timer" class="text-xl font-mono font-bold text-amber-400">10:00</div>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="space-y-4">
+        <!-- Game Info -->
+        <div class="glass-card p-4 rounded-2xl border border-amber-900/20">
+          <h3 class="font-bold mb-3">Game Status</h3>
+          <div id="game-status" class="text-lg text-amber-400">White's Turn</div>
+          <div id="game-info" class="text-sm text-stone-400 mt-1"></div>
+        </div>
+
+        <!-- Move History -->
+        <div class="glass-card p-4 rounded-2xl border border-amber-900/20">
+          <h3 class="font-bold mb-3">Moves</h3>
+          <div id="move-history" class="max-h-48 overflow-y-auto space-y-1 text-sm font-mono">
+            <div class="text-stone-400">Game started...</div>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="glass-card p-4 rounded-2xl border border-amber-900/20">
+          <h3 class="font-bold mb-3">Controls</h3>
+          <!-- Move Navigation -->
+          <div class="flex items-center justify-center gap-2 mb-3">
+            <button id="nav-first" title="First move"
+              class="p-2 rounded-lg bg-neutral-800/50 hover:bg-neutral-700/50 text-stone-400 hover:text-amber-400 transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+              </svg>
+            </button>
+            <button id="nav-prev" title="Previous move (←)"
+              class="p-2 rounded-lg bg-neutral-800/50 hover:bg-neutral-700/50 text-stone-400 hover:text-amber-400 transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+            <span id="nav-indicator"
+              class="px-3 py-1 text-xs font-mono text-stone-400 bg-neutral-800/50 rounded-lg min-w-[60px] text-center">0/0</span>
+            <button id="nav-next" title="Next move (→)"
+              class="p-2 rounded-lg bg-neutral-800/50 hover:bg-neutral-700/50 text-stone-400 hover:text-amber-400 transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+            <button id="nav-last" title="Last move"
+              class="p-2 rounded-lg bg-neutral-800/50 hover:bg-neutral-700/50 text-stone-400 hover:text-amber-400 transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+          <!-- Viewing mode indicator -->
+          <div id="viewing-mode"
+            class="hidden text-center text-xs text-amber-400 mb-3 py-1 px-2 rounded bg-amber-500/10 border border-amber-500/20">
+            👁️ Viewing history - Click board or press → to return
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="new-game-btn"
+              class="px-3 py-2 rounded-lg bg-amber-500/20 text-amber-400 text-sm hover:bg-amber-500/30 transition-colors">
+              New Game
+            </button>
+            <button id="flip-board-btn"
+              class="px-3 py-2 rounded-lg bg-purple-500/20 text-purple-400 text-sm hover:bg-purple-500/30 transition-colors">
+              Flip Board
+            </button>
+          </div>
+          <!-- Sound Toggle -->
+          <button id="sound-toggle-btn"
+            class="mt-2 w-full px-3 py-2 rounded-lg bg-cyan-500/20 text-cyan-400 text-sm hover:bg-cyan-500/30 transition-colors flex items-center justify-center gap-2">
+            <svg id="sound-icon-on" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+            </svg>
+            <svg id="sound-icon-off" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+            <span id="sound-toggle-text">Sound Effects: ON</span>
+          </button>
+        </div>
+
+        <!-- Chat Panel (Online games only) -->
+        <div id="chat-panel" class="glass-card rounded-2xl border border-amber-900/20 hidden">
+          <!-- Chat Header -->
+          <div class="flex items-center justify-between p-3 border-b border-amber-900/20">
+            <div class="flex items-center gap-2">
+              <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                  d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+              </svg>
+              <h3 class="font-bold text-sm">Game Chat</h3>
+            </div>
+            <button id="chat-minimize-btn" class="p-1 hover:bg-neutral-700/50 rounded transition-colors"
+              title="Minimize">
+              <svg class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Chat Body (collapsible) -->
+          <div id="chat-body">
+            <!-- Messages Container -->
+            <div id="chat-messages" class="h-48 overflow-y-auto p-3 space-y-2 scroll-smooth">
+              <div class="text-center text-xs text-stone-500 py-4">
+                💬 Chat with your opponent!
+              </div>
+            </div>
+
+            <!-- Typing Indicator -->
+            <div id="typing-indicator" class="hidden px-3 pb-1">
+              <div class="flex items-center gap-1 text-xs text-stone-400">
+                <span id="typing-user">Opponent</span>
+                <span>is typing</span>
+                <span class="flex gap-0.5">
+                  <span class="w-1 h-1 bg-amber-400 rounded-full animate-bounce" style="animation-delay: 0ms"></span>
+                  <span class="w-1 h-1 bg-amber-400 rounded-full animate-bounce" style="animation-delay: 150ms"></span>
+                  <span class="w-1 h-1 bg-amber-400 rounded-full animate-bounce" style="animation-delay: 300ms"></span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Emoji Picker Dropdown -->
+            <div id="emoji-picker"
+              class="hidden absolute bottom-16 left-2 right-2 bg-neutral-800 border border-stone-700 rounded-xl p-2 shadow-xl z-10">
+              <div class="grid grid-cols-8 gap-1 max-h-32 overflow-y-auto">
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">😀</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">😂</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">😎</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">🤔</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">😢</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">😡</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">🥳</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">😏</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">👍</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">👎</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">👏</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">🙏</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">💪</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">🔥</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">❤️</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">💔</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">♟️</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">👑</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">🏆</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">⚔️</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">🎯</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">💀</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">🤝</button>
+                <button class="emoji-btn text-lg hover:bg-neutral-700 rounded p-1 transition-colors">GG</button>
+              </div>
+            </div>
+
+            <!-- Chat Input -->
+            <div class="p-2 border-t border-amber-900/20 relative">
+              <div class="flex gap-2">
+                <button id="emoji-toggle-btn"
+                  class="p-2 hover:bg-neutral-700/50 rounded-lg transition-colors text-stone-400 hover:text-amber-400"
+                  title="Emoji">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                </button>
+                <input id="chat-input" type="text" maxlength="200" placeholder="Type a message..."
+                  class="flex-1 bg-neutral-800/80 border border-stone-700 rounded-lg px-3 py-2 text-sm focus:border-amber-500 focus:ring-1 focus:ring-amber-500/20 outline-none transition-all placeholder-stone-500">
+                <button id="chat-send-btn"
+                  class="p-2 bg-amber-500/20 hover:bg-amber-500/30 rounded-lg transition-colors text-amber-400"
+                  title="Send">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Game Over Modal -->
+  <div id="game-over-modal"
+    class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 hidden">
+    <div class="glass-card p-8 rounded-2xl border border-white/10 max-w-md w-full mx-4 text-center">
+      <div id="modal-icon" class="w-20 h-20 mx-auto rounded-full bg-emerald-500/20 grid place-items-center mb-4">
+        <svg class="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />
+        </svg>
+      </div>
+      <h2 id="modal-title" class="text-2xl font-bold mb-2">Game Over!</h2>
+      <p id="modal-message" class="text-stone-400 mb-2">You won the game!</p>
+      <p id="modal-rating" class="text-lg font-bold text-emerald-400 mb-6">+10 Rating</p>
+      <div class="flex gap-3">
+        <button id="modal-play-again"
+          class="flex-1 py-3 rounded-xl font-semibold bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 transition-all">
+          Play Again
+        </button>
+        <a href="dashboard.html"
+          class="flex-1 py-3 rounded-xl font-semibold border border-stone-600 hover:bg-neutral-800 transition-all grid place-items-center">
+          Dashboard
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Color Selection Modal (for Play Again) -->
+  <div id="color-select-modal"
+    class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[60] hidden">
+    <div class="glass-card p-6 rounded-2xl border border-white/10 max-w-sm w-full mx-4 text-center">
+      <h2 class="text-xl font-bold mb-4">Choose Your Color</h2>
+      <p class="text-stone-400 text-sm mb-6">Select which side you want to play</p>
+      <div class="grid grid-cols-3 gap-3 mb-4">
+        <button id="color-white"
+          class="p-4 rounded-xl bg-neutral-800 hover:bg-neutral-700 border-2 border-transparent hover:border-amber-500/50 transition-all flex flex-col items-center gap-2">
+          <span class="text-4xl">♔</span>
+          <span class="text-sm font-medium">White</span>
+        </button>
+        <button id="color-random"
+          class="p-4 rounded-xl bg-neutral-800 hover:bg-neutral-700 border-2 border-transparent hover:border-amber-500/50 transition-all flex flex-col items-center gap-2">
+          <span class="text-4xl">🎲</span>
+          <span class="text-sm font-medium">Random</span>
+        </button>
+        <button id="color-black"
+          class="p-4 rounded-xl bg-neutral-800 hover:bg-neutral-700 border-2 border-transparent hover:border-amber-500/50 transition-all flex flex-col items-center gap-2">
+          <span class="text-4xl">♚</span>
+          <span class="text-sm font-medium">Black</span>
+        </button>
+      </div>
+      <button id="color-cancel"
+        class="w-full py-2 rounded-xl border border-stone-600 hover:bg-neutral-800 text-stone-400 transition-all">
+        Cancel
+      </button>
+    </div>
+  </div>
+
+  <!-- Rematch Request Modal (for Online games) -->
+  <div id="rematch-modal"
+    class="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[60] hidden">
+    <div
+      class="glass-card p-6 rounded-2xl border border-cyan-500/30 max-w-sm w-full mx-4 text-center animate-pulse-slow">
+      <div class="w-16 h-16 mx-auto rounded-full bg-amber-500/20 grid place-items-center mb-4">
+        <svg class="w-8 h-8 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        </svg>
+      </div>
+      <h2 id="rematch-title" class="text-xl font-bold mb-2">Rematch Request</h2>
+      <p id="rematch-message" class="text-stone-400 text-sm mb-6">Waiting for opponent to respond...</p>
+      <div id="rematch-buttons" class="grid grid-cols-2 gap-3">
+        <button id="rematch-decline"
+          class="py-3 rounded-xl border border-red-500/30 text-red-400 hover:bg-red-500/10 font-semibold transition-all">
+          Decline
+        </button>
+        <button id="rematch-accept"
+          class="py-3 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 font-semibold transition-all">
+          Accept
+        </button>
+      </div>
+      <button id="rematch-cancel"
+        class="w-full py-2 mt-3 rounded-xl border border-stone-600 hover:bg-neutral-800 text-stone-400 transition-all hidden">
+        Cancel Request
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
+    import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+    import { getFirestore, doc, getDoc, getDocs, updateDoc, increment, serverTimestamp, arrayUnion, onSnapshot, collection, query, where, enableNetwork, Timestamp, addDoc, deleteDoc, orderBy } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAFrF2ndPtEHeh1mDVAPASi2otz2jkk8lA",
+      authDomain: "naughtychess-238c9.firebaseapp.com",
+      projectId: "naughtychess-238c9",
+      storageBucket: "naughtychess-238c9.firebasestorage.app",
+      messagingSenderId: "327958104274",
+      appId: "1:327958104274:web:6ec059199bec9c0c2bc50b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Ensure network is enabled for fastest sync
+    enableNetwork(db).catch(() => { });
+
+    // Server time offset calculation for accurate clock sync
+    let serverTimeOffset = 0;
+
+    // Chess pieces - use SVG images for better quality
+    const PIECE_IMAGES = {
+      'wK': 'assets/pieces/white-king.svg',
+      'wQ': 'assets/pieces/white-queen.svg',
+      'wR': 'assets/pieces/white-rook.svg',
+      'wB': 'assets/pieces/white-bishop.svg',
+      'wN': 'assets/pieces/white-knight.svg',
+      'wP': 'assets/pieces/white-pawn.svg',
+      'bK': 'assets/pieces/black-king.svg',
+      'bQ': 'assets/pieces/black-queen.svg',
+      'bR': 'assets/pieces/black-rook.svg',
+      'bB': 'assets/pieces/black-bishop.svg',
+      'bN': 'assets/pieces/black-knight.svg',
+      'bP': 'assets/pieces/black-pawn.svg'
+    };
+
+    // Sound Effects System
+    const SOUND_EFFECTS = {
+      pawnMove: 'assets/sound effects/pawn moving.mp3',
+      bishopMove: 'assets/sound effects/bishop moving.mp3',
+      knightMove: 'assets/sound effects/knight moving.mp3',
+      rookMove: 'assets/sound effects/rook moving.mp3',
+      queenMove: 'assets/sound effects/queen moving.mp3',
+      kingMove: 'assets/sound effects/king move.mp3',
+      queenDeath: 'assets/sound effects/Queen death.mp3',
+      kingDeath: 'assets/sound effects/king checkmate and resign game.mp3',
+      pieceDeath: 'assets/sound effects/everyone death except queen.mp3',
+      kingCheck: 'assets/sound effects/king check.webm'
+    };
+
+    // Pre-load audio elements for instant playback
+    const audioCache = {};
+    Object.entries(SOUND_EFFECTS).forEach(([key, path]) => {
+      const audio = new Audio(path);
+      audio.preload = 'auto';
+      audioCache[key] = audio;
+    });
+
+    // Sound enabled state (persisted in localStorage)
+    let soundEnabled = localStorage.getItem('nc_sound_enabled') !== 'false';
+
+    // Play sound effect
+    function playSound(soundKey) {
+      if (!soundEnabled) return;
+      try {
+        const audio = audioCache[soundKey];
+        if (audio) {
+          audio.currentTime = 0;
+          audio.volume = 0.6;
+          audio.play().catch(() => { }); // Ignore autoplay errors
+        }
+      } catch (e) {
+        console.warn('Sound play failed:', e);
+      }
+    }
+
+    // Mobile audio unlock - browsers require user interaction before playing audio
+    let audioUnlocked = false;
+    function unlockAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+
+      // Create and play a silent audio to unlock the AudioContext
+      const silentAudio = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=');
+      silentAudio.volume = 0;
+      silentAudio.play().then(() => {
+        console.log('Audio unlocked for mobile');
+        // Pre-load all sounds after unlock
+        Object.values(audioCache).forEach(audio => {
+          audio.load();
+        });
+      }).catch(() => { });
+
+      // Remove the listeners after first interaction
+      document.removeEventListener('click', unlockAudio);
+      document.removeEventListener('touchstart', unlockAudio);
+      document.removeEventListener('keydown', unlockAudio);
+    }
+
+    // Add listeners for first user interaction
+    document.addEventListener('click', unlockAudio, { once: true });
+    document.addEventListener('touchstart', unlockAudio, { once: true });
+    document.addEventListener('keydown', unlockAudio, { once: true });
+
+    // Get appropriate move sound based on piece type
+    function getMoveSound(piece) {
+      if (!piece) return null;
+      const pieceType = piece[1]; // 'P', 'N', 'B', 'R', 'Q', 'K'
+      switch (pieceType) {
+        case 'P': return 'pawnMove';
+        case 'N': return 'knightMove';
+        case 'B': return 'bishopMove';
+        case 'R': return 'rookMove';
+        case 'Q': return 'queenMove';
+        case 'K': return 'kingMove';
+        default: return 'pawnMove';
+      }
+    }
+
+    // Get appropriate death sound based on captured piece
+    function getCaptureSound(capturedPiece) {
+      if (!capturedPiece) return null;
+      const pieceType = capturedPiece[1];
+      if (pieceType === 'Q') return 'queenDeath';
+      if (pieceType === 'K') return 'kingDeath';
+      return 'pieceDeath';
+    }
+
+    // Fallback Unicode pieces
+    const PIECES = {
+      'wK': '♔', 'wQ': '♕', 'wR': '♖', 'wB': '♗', 'wN': '♘', 'wP': '♙',
+      'bK': '♚', 'bQ': '♛', 'bR': '♜', 'bB': '♝', 'bN': '♞', 'bP': '♟'
+    };
+
+    // Initial board setup
+    const INITIAL_BOARD = [
+      ['bR', 'bN', 'bB', 'bQ', 'bK', 'bB', 'bN', 'bR'],
+      ['bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP'],
+      ['', '', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', '', ''],
+      ['', '', '', '', '', '', '', ''],
+      ['wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP'],
+      ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR']
+    ];
+
+    let currentUser = null;
+    let userProfile = null;
+    let board = JSON.parse(JSON.stringify(INITIAL_BOARD));
+    let selectedSquare = null;
+    let currentTurn = 'w';
+    let gameOver = false;
+    let moveHistory = [];
+    let lastMove = null;
+    let gameMode = 'ai';
+    let difficulty = 'medium';
+    let flipped = false;
+    let playerColor = 'w';
+    let gameId = null;
+    let gameData = null;
+    let opponentData = null;
+    let isRated = false;
+    let timeControlMinutes = 10;
+    let playerTimeMs = 10 * 60 * 1000;
+    let opponentTimeMs = 10 * 60 * 1000;
+    let whiteTimeMs = 10 * 60 * 1000;
+    let blackTimeMs = 10 * 60 * 1000;
+    let lastMoveAtMs = null; // Server timestamp in ms when last move happened
+    let clockInterval = null;
+    let challengeUnsub = null;
+    let gameUnsub = null;
+    let confirmResolve = null;
+    let isProcessingServerUpdate = false; // Prevent re-entrant updates
+
+    // Chess rules tracking
+    let castlingRights = { wK: true, wQ: true, bK: true, bQ: true }; // King-side and Queen-side for both
+    let enPassantTarget = null; // { row, col } - square where en passant capture is possible
+    let kingInCheck = null; // 'w', 'b', or null
+
+    // Move navigation - for reviewing history without undoing
+    let boardHistory = []; // Array of board snapshots after each move
+    let viewingMoveIndex = -1; // -1 means viewing current position, otherwise index in boardHistory
+    let isViewingHistory = false;
+
+    // Chat system state
+    let chatMessages = [];
+    let chatUnsub = null; // Firestore listener for chat messages
+    let typingTimeout = null;
+    let isTyping = false;
+    let chatMinimized = false;
+
+    // Get current time adjusted for server offset
+    function getServerNow() {
+      return Date.now() + serverTimeOffset;
+    }
+
+    // Toast notification helper
+    function showToast(title, message, type = 'info') {
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300',
+        error: 'bg-red-500/20 border-red-500/40 text-red-300',
+        info: 'bg-amber-500/20 border-amber-500/40 text-amber-300'
+      };
+      toast.className = `fixed top-20 right-4 z-50 px-4 py-3 rounded-xl border backdrop-blur-sm ${colors[type] || colors.info} shadow-lg animate-fade-in`;
+      toast.innerHTML = `<div class="font-semibold">${title}</div><div class="text-sm opacity-80">${message}</div>`;
+      document.body.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Get URL params
+    const params = new URLSearchParams(window.location.search);
+    gameMode = params.get('mode') || 'ai';
+    difficulty = params.get('difficulty') || 'medium';
+    gameId = params.get('gameId');
+    const challengeId = params.get('challengeId');
+    const pendingChallenge = params.get('pending') === '1';
+    const acceptingChallenge = params.get('accepting') === '1';
+    const pendingOpponent = params.get('opponent');
+    const pendingColor = params.get('color');
+    const pendingRated = params.get('rated') === 'true';
+
+    if (params.get('tc')) {
+      timeControlMinutes = Number(params.get('tc')) || 10;
+      const base = timeControlMinutes * 60 * 1000;
+      playerTimeMs = opponentTimeMs = base;
+      whiteTimeMs = blackTimeMs = base;
+    }
+
+    // INSTANT: Load cached profile for quick display
+    const cachedAuth = (() => {
+      try {
+        const c = localStorage.getItem('nc_auth_cache');
+        if (c) { const d = JSON.parse(c); if (Date.now() - d.ts < 86400000) return d; }
+      } catch (e) { }
+      return null;
+    })();
+    const cachedProfile = (() => {
+      try {
+        const c = sessionStorage.getItem('nc_profile_cache');
+        if (c) { const { data, ts } = JSON.parse(c); if (Date.now() - ts < 300000) return data; }
+      } catch (e) { }
+      return null;
+    })();
+
+    if (cachedAuth && cachedProfile) {
+      currentUser = { uid: cachedAuth.uid };
+      userProfile = cachedProfile;
+      document.getElementById('player-name').textContent = userProfile.username;
+      document.getElementById('player-avatar').textContent = userProfile.username.charAt(0).toUpperCase();
+      document.getElementById('player-rating').textContent = `Rating: ${userProfile.rating || 500}`;
+    }
+
+    // Auth check
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = 'login.html';
+        return;
+      }
+      currentUser = user;
+
+      // Get user profile (skip if already cached)
+      if (!userProfile || userProfile.uid !== user.uid) {
+        const userDoc = await getDoc(doc(db, 'users', user.uid));
+        if (userDoc.exists()) {
+          userProfile = userDoc.data();
+          document.getElementById('player-name').textContent = userProfile.username;
+          document.getElementById('player-avatar').textContent = userProfile.username.charAt(0).toUpperCase();
+          document.getElementById('player-rating').textContent = `Rating: ${userProfile.rating || 500}`;
+        }
+      }
+
+      // If waiting on a challenge acceptance, pause until game is created
+      if (challengeId && !gameId) {
+        waitForChallengeAcceptance();
+        return;
+      }
+
+      // If it's an online game from a challenge
+      if (gameId) {
+        await loadOnlineGame();
+      } else {
+        initGame();
+      }
+    });
+
+    async function loadOnlineGame() {
+      try {
+        // Get game document directly (we now use real game IDs)
+        const gameDoc = await getDoc(doc(db, 'games', gameId));
+
+        if (!gameDoc || !gameDoc.exists()) {
+          showWaitOverlay('Game not found', 'Redirecting to dashboard...', false);
+          setTimeout(() => window.location.href = 'dashboard.html', 1200);
+          return;
+        }
+
+        gameData = gameDoc.data();
+        isRated = gameData.rated;
+        gameMode = 'online';
+        timeControlMinutes = gameData.timeControl || timeControlMinutes || 10;
+        const baseMs = (timeControlMinutes || 10) * 60 * 1000;
+
+        // Sync full game state from Firebase
+        syncGameStateFromDoc(gameData);
+
+        // Determine player color
+        playerColor = gameData.whitePlayer === currentUser.uid ? 'w' : 'b';
+        flipped = playerColor === 'b';
+
+        // Get opponent data
+        const opponentId = playerColor === 'w' ? gameData.blackPlayer : gameData.whitePlayer;
+        const opponentDoc = await getDoc(doc(db, 'users', opponentId));
+        if (opponentDoc.exists()) {
+          opponentData = opponentDoc.data();
+          document.getElementById('opponent-name').textContent = opponentData.username;
+          document.getElementById('opponent-avatar').textContent = opponentData.username.charAt(0).toUpperCase();
+          document.getElementById('opponent-rating').textContent = `Rating: ${opponentData.rating || 500}`;
+        }
+
+        document.getElementById('game-title').textContent = `vs ${opponentData?.username || 'Opponent'}`;
+
+        subscribeToGameDoc();
+        initGame();
+      } catch (e) {
+        console.error('Error loading game:', e);
+        // Fallback: try to init game anyway
+        initGame();
+      }
+    }
+
+    function updateClockUI() {
+      const fmt = (ms) => {
+        const total = Math.max(0, Math.floor(ms / 1000));
+        const m = Math.floor(total / 60).toString().padStart(2, '0');
+        const s = (total % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+      };
+      document.getElementById('player-timer').textContent = fmt(playerTimeMs);
+      document.getElementById('opponent-timer').textContent = fmt(opponentTimeMs);
+    }
+
+    // Sync complete game state from Firestore document
+    function syncGameStateFromDoc(data) {
+      if (!data) return;
+
+      const baseMs = (timeControlMinutes || 10) * 60 * 1000;
+
+      // Get stored times from DB (these are the remaining times AFTER last move)
+      const storedWhiteTimeMs = data.whiteTimeMs ?? baseMs;
+      const storedBlackTimeMs = data.blackTimeMs ?? baseMs;
+
+      // Get last move timestamp
+      const serverLastMoveAt = data.lastMoveAt?.toMillis?.() || data.startedAt?.toMillis?.() || Date.now();
+      lastMoveAtMs = serverLastMoveAt;
+
+      // Load board state from server
+      if (data.boardState) {
+        try {
+          board = typeof data.boardState === 'string' ? JSON.parse(data.boardState) : data.boardState;
+        } catch (e) {
+          console.error('Failed to parse boardState', e);
+        }
+      }
+
+      moveHistory = data.moveHistory || [];
+      currentTurn = data.currentTurn || 'w';
+      lastMove = data.lastMove || null;
+
+      // Load chess rules state
+      if (data.castlingRights) {
+        castlingRights = data.castlingRights;
+      }
+      if (data.enPassantTarget !== undefined) {
+        enPassantTarget = data.enPassantTarget;
+      }
+
+      // Calculate elapsed time since last move for the active player
+      const now = getServerNow();
+      const elapsedSinceLastMove = Math.max(0, now - serverLastMoveAt);
+
+      // Active player's clock has been ticking since last move
+      if (currentTurn === 'w') {
+        whiteTimeMs = Math.max(0, storedWhiteTimeMs - elapsedSinceLastMove);
+        blackTimeMs = storedBlackTimeMs;
+      } else {
+        whiteTimeMs = storedWhiteTimeMs;
+        blackTimeMs = Math.max(0, storedBlackTimeMs - elapsedSinceLastMove);
+      }
+
+      // Map to player/opponent view
+      if (playerColor === 'w') {
+        playerTimeMs = whiteTimeMs;
+        opponentTimeMs = blackTimeMs;
+      } else {
+        playerTimeMs = blackTimeMs;
+        opponentTimeMs = whiteTimeMs;
+      }
+
+      // Update check status
+      kingInCheck = isKingInCheck(currentTurn) ? currentTurn : null;
+
+      updateClockUI();
+    }
+
+    function restartClock() {
+      clearInterval(clockInterval);
+      clockInterval = setInterval(() => {
+        if (gameOver) return;
+
+        // Calculate actual remaining time based on server timestamp
+        if (lastMoveAtMs) {
+          const now = getServerNow();
+          const elapsedSinceLastMove = Math.max(0, now - lastMoveAtMs);
+
+          // Get the stored base times (we need to track these separately)
+          // Active player's time decreases based on elapsed
+          const baseMs = (timeControlMinutes || 10) * 60 * 1000;
+
+          // Recalculate current times
+          if (gameData) {
+            const storedWhite = gameData.whiteTimeMs ?? baseMs;
+            const storedBlack = gameData.blackTimeMs ?? baseMs;
+
+            if (currentTurn === 'w') {
+              whiteTimeMs = Math.max(0, storedWhite - elapsedSinceLastMove);
+              blackTimeMs = storedBlack;
+            } else {
+              whiteTimeMs = storedWhite;
+              blackTimeMs = Math.max(0, storedBlack - elapsedSinceLastMove);
+            }
+          } else {
+            // For AI/local games, just decrement locally
+            if (currentTurn === 'w') {
+              whiteTimeMs = Math.max(0, whiteTimeMs - 100);
+            } else {
+              blackTimeMs = Math.max(0, blackTimeMs - 100);
+            }
+          }
+        } else {
+          // Fallback for non-online games
+          if (currentTurn === 'w') {
+            whiteTimeMs = Math.max(0, whiteTimeMs - 100);
+          } else {
+            blackTimeMs = Math.max(0, blackTimeMs - 100);
+          }
+        }
+
+        // Map to player view
+        if (playerColor === 'w') {
+          playerTimeMs = whiteTimeMs;
+          opponentTimeMs = blackTimeMs;
+        } else {
+          playerTimeMs = blackTimeMs;
+          opponentTimeMs = whiteTimeMs;
+        }
+
+        updateClockUI();
+
+        // Check for timeout
+        if (whiteTimeMs === 0) {
+          const winnerColor = 'black';
+          const winnerUid = gameData ? gameData.blackPlayer : null;
+          endGame(winnerColor, 'timeout', winnerUid);
+        } else if (blackTimeMs === 0) {
+          const winnerColor = 'white';
+          const winnerUid = gameData ? gameData.whitePlayer : null;
+          endGame(winnerColor, 'timeout', winnerUid);
+        }
+      }, 100);
+    }
+
+    function subscribeToGameDoc() {
+      if (!gameId || gameUnsub) return;
+
+      // FAST real-time listener - skip metadata changes for speed
+      gameUnsub = onSnapshot(doc(db, 'games', gameId), snap => {
+        if (!snap.exists()) return;
+
+        // CRITICAL: Skip if this is from local write (pending write)
+        // This prevents processing our own move twice
+        if (snap.metadata.hasPendingWrites) return;
+
+        const data = snap.data();
+
+        // Skip if we're currently writing to avoid race conditions
+        if (isProcessingServerUpdate) return;
+
+        // Check if this is a new state we haven't seen
+        const serverMoveCount = data.moveHistory?.length || 0;
+        const localMoveCount = moveHistory.length;
+
+        // Only process if server has MORE moves (opponent moved) or board differs
+        const boardChanged = data.boardState &&
+          JSON.stringify(board) !== (typeof data.boardState === 'string' ? data.boardState : JSON.stringify(data.boardState));
+
+        if (serverMoveCount > localMoveCount || (serverMoveCount === localMoveCount && boardChanged)) {
+          // Get the last move for animation (opponent's move)
+          const serverLastMove = data.lastMove;
+
+          // Update gameData reference for clock calculations
+          gameData = data;
+
+          // Get piece info before syncing state
+          let animInfo = null;
+          if (serverLastMove && serverMoveCount > localMoveCount) {
+            // Parse board to get piece that moved
+            const newBoard = typeof data.boardState === 'string' ? JSON.parse(data.boardState) : data.boardState;
+            const movedPiece = newBoard[serverLastMove.toRow][serverLastMove.toCol];
+            animInfo = {
+              fromRow: serverLastMove.fromRow,
+              fromCol: serverLastMove.fromCol,
+              toRow: serverLastMove.toRow,
+              toCol: serverLastMove.toCol,
+              piece: movedPiece
+            };
+          }
+
+          // Sync full state
+          syncGameStateFromDoc(data);
+
+          // Re-render UI with animation if opponent moved
+          if (animInfo) {
+            renderBoard(animInfo);
+          } else {
+            renderBoard();
+          }
+          updateMoveHistory();
+          updateStatus();
+        } else if (serverMoveCount === localMoveCount) {
+          // Just sync clocks for timing accuracy (no new moves)
+          gameData = data;
+          // Only sync time values, not full state
+          const baseMs = (timeControlMinutes || 10) * 60 * 1000;
+          const storedWhiteTimeMs = data.whiteTimeMs ?? baseMs;
+          const storedBlackTimeMs = data.blackTimeMs ?? baseMs;
+          const serverLastMoveAt = data.lastMoveAt?.toMillis?.() || data.startedAt?.toMillis?.() || Date.now();
+          lastMoveAtMs = serverLastMoveAt;
+
+          // Update gameData times for clock calculations
+          if (gameData) {
+            gameData.whiteTimeMs = storedWhiteTimeMs;
+            gameData.blackTimeMs = storedBlackTimeMs;
+          }
+
+          // Update typing indicator from opponent
+          updateTypingIndicator(data);
+        }
+
+        // If remote result arrives, finish locally
+        if (!gameOver && (data.status === 'completed' || data.status === 'resigned') && data.winner) {
+          // Use fresh data from snapshot, not stale gameData
+          const winnerColor = data.winner === data.whitePlayer ? 'white' : 'black';
+          endGame(winnerColor, data.result || 'checkmate', data.winner);
+        }
+      });
+    }
+
+    function showConfirm(title, message) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      return new Promise(resolve => {
+        confirmResolve = resolve;
+      });
+    }
+
+    function hideConfirm(confirmed) {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      if (confirmResolve) confirmResolve(confirmed);
+      confirmResolve = null;
+    }
+
+    function showWaitOverlay(title, subtitle, canCancel = true) {
+      const overlay = document.getElementById('challenge-wait');
+      if (!overlay) return;
+      document.getElementById('wait-title').textContent = title;
+      document.getElementById('wait-subtitle').textContent = subtitle;
+      document.getElementById('wait-cancel').classList.toggle('hidden', !canCancel);
+      overlay.classList.remove('hidden');
+    }
+
+    function hideWaitOverlay() {
+      document.getElementById('challenge-wait')?.classList.add('hidden');
+    }
+
+    // Pawn promotion modal
+    function showPromotionModal(color, row, col) {
+      return new Promise(resolve => {
+        const modal = document.getElementById('promotion-modal');
+        const piecesContainer = document.getElementById('promotion-pieces');
+
+        // Clear and populate with promotion options
+        piecesContainer.innerHTML = '';
+        const pieces = ['Q', 'R', 'B', 'N'];
+        const pieceNames = { Q: 'Queen', R: 'Rook', B: 'Bishop', N: 'Knight' };
+
+        pieces.forEach(p => {
+          const btn = document.createElement('button');
+          btn.className = 'aspect-square rounded-xl bg-neutral-800/80 hover:bg-amber-500/30 border-2 border-transparent hover:border-amber-500 transition-all p-2 flex items-center justify-center';
+          btn.title = pieceNames[p];
+
+          const img = document.createElement('img');
+          img.src = PIECE_IMAGES[color + p];
+          img.alt = pieceNames[p];
+          img.className = 'w-full h-full object-contain';
+          img.onerror = () => {
+            img.remove();
+            btn.textContent = PIECES[color + p];
+            btn.style.fontSize = '2rem';
+          };
+          btn.appendChild(img);
+
+          btn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+            resolve(p);
+          });
+
+          piecesContainer.appendChild(btn);
+        });
+
+        modal.classList.remove('hidden');
+      });
+    }
+
+    function waitForChallengeAcceptance() {
+      showWaitOverlay('Waiting for your friend...', 'Keep this tab open while they accept.');
+
+      // For pending challenges created with optimistic UI, we need to find the real challenge doc
+      if (pendingChallenge && challengeId.startsWith('c_')) {
+        // Query for challenge by tempId
+        const q = query(collection(db, 'challenges'), where('tempId', '==', challengeId), where('challengerId', '==', currentUser.uid));
+        challengeUnsub = onSnapshot(q, async snap => {
+          if (snap.empty) return; // Still waiting for challenge to be created
+
+          const realDoc = snap.docs[0];
+          const data = realDoc.data();
+
+          if (data.status === 'accepted' && data.gameId) {
+            hideWaitOverlay();
+            challengeUnsub?.();
+            gameId = data.gameId;
+            playerColor = data.challengerColor === 'white' ? 'w' : 'b';
+            flipped = playerColor === 'b';
+            await loadOnlineGame();
+          }
+
+          if (data.status === 'declined' || data.status === 'cancelled') {
+            showWaitOverlay('Challenge declined', 'Your friend declined this invite.', false);
+          }
+        });
+        return;
+      }
+
+      // Normal challenge flow
+      const ref = doc(db, 'challenges', challengeId);
+      challengeUnsub = onSnapshot(ref, async snap => {
+        if (!snap.exists()) {
+          showWaitOverlay('Challenge not found', 'It may have been cancelled.', false);
+          return;
+        }
+
+        const data = snap.data();
+        timeControlMinutes = data.timeControl || timeControlMinutes || 10;
+        const baseMs = (timeControlMinutes || 10) * 60 * 1000;
+        playerTimeMs = opponentTimeMs = baseMs;
+        whiteTimeMs = blackTimeMs = baseMs;
+        updateClockUI();
+
+        if (data.status === 'accepted' && data.gameId) {
+          hideWaitOverlay();
+          challengeUnsub?.();
+          gameId = data.gameId;
+          playerColor = data.challengerId === currentUser.uid ? (data.challengerColor === 'white' ? 'w' : 'b') : (data.opponentColor === 'white' ? 'w' : 'b');
+          flipped = playerColor === 'b';
+          await loadOnlineGame();
+        }
+
+        if (data.status === 'declined' || data.status === 'cancelled') {
+          showWaitOverlay('Challenge declined', 'Your friend declined this invite.', false);
+        }
+      });
+    }
+
+    function initGame() {
+      // For online games, preserve server state; for offline, reset
+      if (gameMode !== 'online') {
+        board = JSON.parse(JSON.stringify(INITIAL_BOARD));
+        moveHistory = [];
+        lastMove = null;
+        currentTurn = 'w';
+        const minutes = timeControlMinutes || 10;
+        const base = minutes * 60 * 1000;
+        playerTimeMs = opponentTimeMs = base;
+        whiteTimeMs = blackTimeMs = base;
+        lastMoveAtMs = getServerNow();
+        castlingRights = { wK: true, wQ: true, bK: true, bQ: true };
+        enPassantTarget = null;
+        kingInCheck = null;
+      }
+      selectedSquare = null;
+      gameOver = false;
+
+      // Reset board history for navigation
+      boardHistory = [];
+      viewingMoveIndex = -1;
+      isViewingHistory = false;
+
+      updateClockUI();
+      restartClock();
+
+      // Set game title based on mode
+      if (gameMode === 'ai') {
+        document.getElementById('game-title').textContent = `vs AI (${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)})`;
+        document.getElementById('opponent-name').textContent = `AI - ${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}`;
+      } else if (gameMode === 'local') {
+        document.getElementById('game-title').textContent = 'Local Match';
+        document.getElementById('opponent-name').textContent = 'Player 2';
+      }
+
+      renderBoard();
+      updateMoveHistory();
+      updateStatus();
+      updateNavIndicator();
+
+      // Initialize chat for online games
+      if (gameMode === 'online') {
+        initChat();
+      }
+    }
+
+    function renderBoard(animateMove = null) {
+      const boardEl = document.getElementById('chess-board');
+
+      // Apply board theme from localStorage - safely handle missing theme
+      const theme = localStorage.getItem('nc_board_theme') || 'wood';
+      // Remove all existing board theme classes first
+      boardEl.className = boardEl.className.replace(/board-\w+/g, '').trim();
+      boardEl.className = `chess-board board-${theme} rounded-lg overflow-hidden shadow-xl`;
+
+      // Find king position if in check
+      let checkedKingPos = null;
+      let checkedKingColor = null;
+      if (kingInCheck) {
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            if (board[r][c] === kingInCheck + 'K') {
+              checkedKingPos = { row: r, col: c };
+              checkedKingColor = kingInCheck;
+              break;
+            }
+          }
+        }
+      }
+
+      // If animating, do smooth slide animation
+      if (animateMove) {
+        animatePieceMove(animateMove, () => {
+          renderBoardStatic(checkedKingPos, checkedKingColor);
+        });
+      } else {
+        boardEl.innerHTML = '';
+        renderBoardStatic(checkedKingPos, checkedKingColor);
+      }
+    }
+
+    function renderBoardStatic(checkedKingPos, checkedKingColor) {
+      const boardEl = document.getElementById('chess-board');
+      boardEl.innerHTML = '';
+
+      for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+          const displayRow = flipped ? 7 - row : row;
+          const displayCol = flipped ? 7 - col : col;
+
+          const square = document.createElement('div');
+          const isLight = (displayRow + displayCol) % 2 === 0;
+          square.className = `chess-square ${isLight ? 'light' : 'dark'}`;
+          square.dataset.row = displayRow;
+          square.dataset.col = displayCol;
+
+          // Last move highlight (green border) - only on destination square
+          if (lastMove && (lastMove.toRow === displayRow && lastMove.toCol === displayCol)) {
+            square.classList.add('last-move');
+          }
+
+          // Check indicator - golden yellow for white, red for black
+          if (checkedKingPos && checkedKingPos.row === displayRow && checkedKingPos.col === displayCol) {
+            if (checkedKingColor === 'w') {
+              square.classList.add('white-in-check');
+            } else {
+              square.classList.add('black-in-check');
+            }
+          }
+
+          const piece = board[displayRow][displayCol];
+          if (piece) {
+            // Try to use SVG image, fall back to Unicode if not available
+            const imgPath = PIECE_IMAGES[piece];
+            if (imgPath) {
+              const pieceEl = document.createElement('img');
+              pieceEl.className = 'piece';
+              pieceEl.src = imgPath;
+              pieceEl.alt = piece;
+              pieceEl.style.width = '85%';
+              pieceEl.style.height = '85%';
+              pieceEl.style.objectFit = 'contain';
+              pieceEl.draggable = false;
+              // Fallback to Unicode on image load error
+              pieceEl.onerror = () => {
+                pieceEl.remove();
+                const unicodeEl = document.createElement('span');
+                unicodeEl.className = 'piece text-4xl sm:text-5xl';
+                unicodeEl.textContent = PIECES[piece] || '';
+                square.appendChild(unicodeEl);
+              };
+              square.appendChild(pieceEl);
+            } else {
+              // Use Unicode fallback
+              const unicodeEl = document.createElement('span');
+              unicodeEl.className = 'piece text-4xl sm:text-5xl';
+              unicodeEl.textContent = PIECES[piece] || '';
+              square.appendChild(unicodeEl);
+            }
+          }
+
+          // Valid moves - show dots for valid moves when a piece is selected
+          if (selectedSquare) {
+            const validMoves = getValidMoves(selectedSquare.row, selectedSquare.col);
+            const isValidMove = validMoves.some(m => m.row === displayRow && m.col === displayCol);
+            if (isValidMove) {
+              if (board[displayRow][displayCol]) {
+                square.classList.add('capture-move');
+              } else {
+                square.classList.add('valid-move');
+              }
+            }
+          }
+
+          square.addEventListener('click', () => handleSquareClick(displayRow, displayCol));
+          boardEl.appendChild(square);
+        }
+      }
+    }
+
+    // Smooth sliding animation for piece movement
+    function animatePieceMove(move, callback) {
+      const boardEl = document.getElementById('chess-board');
+      const boardRect = boardEl.getBoundingClientRect();
+      const squareSize = boardRect.width / 8;
+
+      // Calculate visual positions (accounting for board flip)
+      const fromVisualRow = flipped ? 7 - move.fromRow : move.fromRow;
+      const fromVisualCol = flipped ? 7 - move.fromCol : move.fromCol;
+      const toVisualRow = flipped ? 7 - move.toRow : move.toRow;
+      const toVisualCol = flipped ? 7 - move.toCol : move.toCol;
+
+      // Create sliding piece element
+      const slidingPiece = document.createElement('img');
+      slidingPiece.className = 'piece-sliding';
+      slidingPiece.src = PIECE_IMAGES[move.piece];
+      slidingPiece.style.width = `${squareSize * 0.85}px`;
+      slidingPiece.style.height = `${squareSize * 0.85}px`;
+      slidingPiece.style.left = `${fromVisualCol * squareSize + squareSize * 0.075}px`;
+      slidingPiece.style.top = `${fromVisualRow * squareSize + squareSize * 0.075}px`;
+
+      // Hide piece on source square temporarily
+      const sourceSquare = boardEl.querySelector(`[data-row="${move.fromRow}"][data-col="${move.fromCol}"]`);
+      if (sourceSquare) {
+        const pieceEl = sourceSquare.querySelector('.piece, img');
+        if (pieceEl) pieceEl.style.opacity = '0';
+      }
+
+      boardEl.appendChild(slidingPiece);
+
+      // Trigger animation
+      requestAnimationFrame(() => {
+        slidingPiece.style.transform = `translate(${(toVisualCol - fromVisualCol) * squareSize}px, ${(toVisualRow - fromVisualRow) * squareSize}px)`;
+      });
+
+      // After animation completes, remove sliding piece and render board
+      setTimeout(() => {
+        slidingPiece.remove();
+        callback();
+      }, 250);
+    }
+
+    // ========== MOVE NAVIGATION FUNCTIONS ==========
+
+    // Update navigation indicator display
+    function updateNavIndicator() {
+      const indicator = document.getElementById('nav-indicator');
+      const total = boardHistory.length;
+      const current = total === 0 ? 0 : (isViewingHistory ? viewingMoveIndex + 1 : total);
+      indicator.textContent = `${current}/${total}`;
+
+      // Show/hide viewing mode indicator
+      const viewingMode = document.getElementById('viewing-mode');
+      viewingMode.classList.toggle('hidden', !isViewingHistory);
+    }
+
+    // Render board from a historical snapshot (read-only view)
+    function renderHistoricalBoard(snapshot) {
+      const boardEl = document.getElementById('chess-board');
+      const historicalBoard = snapshot.board;
+
+      // Apply board theme
+      const theme = localStorage.getItem('nc_board_theme') || 'wood';
+      boardEl.className = boardEl.className.replace(/board-\w+/g, '').trim();
+      boardEl.className = `chess-board board-${theme} rounded-lg overflow-hidden shadow-xl`;
+
+      // Find king position if in check
+      let checkedKingPos = null;
+      if (snapshot.kingInCheck) {
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            if (historicalBoard[r][c] === snapshot.kingInCheck + 'K') {
+              checkedKingPos = { row: r, col: c, color: snapshot.kingInCheck };
+              break;
+            }
+          }
+        }
+      }
+
+      boardEl.innerHTML = '';
+
+      for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+          const displayRow = flipped ? 7 - row : row;
+          const displayCol = flipped ? 7 - col : col;
+
+          const square = document.createElement('div');
+          const isLight = (displayRow + displayCol) % 2 === 0;
+          square.className = `chess-square ${isLight ? 'light' : 'dark'}`;
+          square.setAttribute('data-row', displayRow);
+          square.setAttribute('data-col', displayCol);
+
+          // Last move highlight for this snapshot
+          if (snapshot.lastMove &&
+            snapshot.lastMove.toRow === displayRow &&
+            snapshot.lastMove.toCol === displayCol) {
+            square.classList.add('last-move');
+          }
+
+          // Check indicator
+          if (checkedKingPos && checkedKingPos.row === displayRow && checkedKingPos.col === displayCol) {
+            square.classList.add(checkedKingPos.color === 'w' ? 'white-in-check' : 'black-in-check');
+          }
+
+          const piece = historicalBoard[displayRow][displayCol];
+          if (piece) {
+            const imgPath = PIECE_IMAGES[piece];
+            if (imgPath) {
+              const pieceEl = document.createElement('img');
+              pieceEl.className = 'piece';
+              pieceEl.src = imgPath;
+              pieceEl.alt = piece;
+              pieceEl.style.width = '85%';
+              pieceEl.style.height = '85%';
+              pieceEl.style.objectFit = 'contain';
+              pieceEl.draggable = false;
+              pieceEl.onerror = () => {
+                pieceEl.remove();
+                const unicodeEl = document.createElement('span');
+                unicodeEl.className = 'piece text-4xl sm:text-5xl';
+                unicodeEl.textContent = PIECES[piece] || '';
+                square.appendChild(unicodeEl);
+              };
+              square.appendChild(pieceEl);
+            } else {
+              const unicodeEl = document.createElement('span');
+              unicodeEl.className = 'piece text-4xl sm:text-5xl';
+              unicodeEl.textContent = PIECES[piece] || '';
+              square.appendChild(unicodeEl);
+            }
+          }
+
+          // Click returns to live game
+          square.addEventListener('click', () => exitHistoryMode());
+          boardEl.appendChild(square);
+        }
+      }
+    }
+
+    // Navigate to a specific move index with optional animation
+    function navigateToMove(index, animate = true) {
+      if (boardHistory.length === 0) return;
+
+      // Clamp index to valid range
+      index = Math.max(0, Math.min(index, boardHistory.length - 1));
+
+      // Check if we're at current position
+      if (index === boardHistory.length - 1) {
+        exitHistoryMode();
+        return;
+      }
+
+      // Get current viewing index for animation
+      const prevIndex = isViewingHistory ? viewingMoveIndex : boardHistory.length - 1;
+      const targetSnapshot = boardHistory[index];
+
+      isViewingHistory = true;
+      viewingMoveIndex = index;
+
+      // Animate the piece movement if moving by 1 step
+      if (animate && Math.abs(index - prevIndex) === 1) {
+        const isGoingBack = index < prevIndex;
+
+        // Get the move data from the snapshot we're leaving or going to
+        const moveSnapshot = isGoingBack ? boardHistory[prevIndex] : targetSnapshot;
+        const moveData = moveSnapshot.lastMove;
+
+        if (moveData) {
+          // For going back: animate piece from toRow/toCol to fromRow/fromCol (reverse)
+          // For going forward: animate piece from fromRow/fromCol to toRow/toCol
+          const fromRow = isGoingBack ? moveData.toRow : moveData.fromRow;
+          const fromCol = isGoingBack ? moveData.toCol : moveData.fromCol;
+          const toRow = isGoingBack ? moveData.fromRow : moveData.toRow;
+          const toCol = isGoingBack ? moveData.fromCol : moveData.toCol;
+
+          // Get the piece from target board
+          const piece = targetSnapshot.board[toRow][toCol];
+
+          if (piece) {
+            animateHistoryMove({
+              fromRow, fromCol, toRow, toCol, piece
+            }, () => {
+              renderHistoricalBoard(targetSnapshot);
+            });
+            updateNavIndicator();
+            return;
+          }
+        }
+      }
+
+      // No animation - just render
+      renderHistoricalBoard(targetSnapshot);
+      updateNavIndicator();
+    }
+
+    // Animate piece movement for history navigation
+    function animateHistoryMove(move, callback) {
+      const boardEl = document.getElementById('chess-board');
+      const boardRect = boardEl.getBoundingClientRect();
+      const squareSize = boardRect.width / 8;
+
+      // Calculate visual positions (accounting for board flip)
+      const fromVisualRow = flipped ? 7 - move.fromRow : move.fromRow;
+      const fromVisualCol = flipped ? 7 - move.fromCol : move.fromCol;
+      const toVisualRow = flipped ? 7 - move.toRow : move.toRow;
+      const toVisualCol = flipped ? 7 - move.toCol : move.toCol;
+
+      // Create sliding piece element
+      const slidingPiece = document.createElement('img');
+      slidingPiece.className = 'piece-sliding';
+      slidingPiece.src = PIECE_IMAGES[move.piece];
+      slidingPiece.style.width = `${squareSize * 0.85}px`;
+      slidingPiece.style.height = `${squareSize * 0.85}px`;
+      slidingPiece.style.left = `${fromVisualCol * squareSize + squareSize * 0.075}px`;
+      slidingPiece.style.top = `${fromVisualRow * squareSize + squareSize * 0.075}px`;
+
+      // Hide piece on source square temporarily
+      const sourceSquare = boardEl.querySelector(`[data-row="${move.fromRow}"][data-col="${move.fromCol}"]`);
+      if (sourceSquare) {
+        const pieceEl = sourceSquare.querySelector('.piece, img');
+        if (pieceEl) pieceEl.style.opacity = '0';
+      }
+
+      boardEl.appendChild(slidingPiece);
+
+      // Trigger animation
+      requestAnimationFrame(() => {
+        slidingPiece.style.transform = `translate(${(toVisualCol - fromVisualCol) * squareSize}px, ${(toVisualRow - fromVisualRow) * squareSize}px)`;
+      });
+
+      // After animation completes, remove sliding piece and render board
+      setTimeout(() => {
+        slidingPiece.remove();
+        callback();
+      }, 250);
+    }
+
+    // Exit history viewing mode and return to current position
+    function exitHistoryMode() {
+      if (!isViewingHistory) return;
+      isViewingHistory = false;
+      viewingMoveIndex = boardHistory.length - 1;
+      renderBoard();
+      updateNavIndicator();
+    }
+
+    // Navigation button handlers
+    function navFirst() {
+      if (boardHistory.length === 0) return;
+      navigateToMove(0, false); // No animation for jump to first
+    }
+
+    function navPrev() {
+      if (boardHistory.length === 0) return;
+      const currentIndex = isViewingHistory ? viewingMoveIndex : boardHistory.length - 1;
+      if (currentIndex > 0) {
+        navigateToMove(currentIndex - 1);
+      }
+    }
+
+    function navNext() {
+      if (!isViewingHistory || boardHistory.length === 0) return;
+      if (viewingMoveIndex < boardHistory.length - 1) {
+        navigateToMove(viewingMoveIndex + 1);
+      }
+    }
+
+    function navLast() {
+      exitHistoryMode();
+    }
+
+    // ========== END MOVE NAVIGATION FUNCTIONS ==========
+
+    function handleSquareClick(row, col) {
+      // If viewing history, clicking board returns to current position
+      if (isViewingHistory) {
+        exitHistoryMode();
+        return;
+      }
+      if (gameOver) return;
+
+      // Only allow moves on your turn in online/ai
+      if ((gameMode === 'online' || gameMode === 'ai') && currentTurn !== playerColor) return;
+
+      const piece = board[row][col];
+
+      if (selectedSquare) {
+        const validMoves = getValidMoves(selectedSquare.row, selectedSquare.col);
+        const moveInfo = validMoves.find(m => m.row === row && m.col === col);
+
+        if (moveInfo) {
+          // Valid move found - could be capture or regular move
+          const animInfo = {
+            fromRow: selectedSquare.row,
+            fromCol: selectedSquare.col,
+            toRow: row,
+            toCol: col,
+            piece: board[selectedSquare.row][selectedSquare.col]
+          };
+          makeMove(selectedSquare.row, selectedSquare.col, row, col, moveInfo, animInfo);
+          selectedSquare = null;
+        } else if (piece && piece[0] === currentTurn) {
+          // Clicked on own piece - select it instead
+          selectedSquare = { row, col };
+          renderBoard();
+        } else {
+          // Invalid move - deselect
+          selectedSquare = null;
+          renderBoard();
+        }
+      } else if (piece && piece[0] === currentTurn) {
+        // No piece selected - select own piece
+        selectedSquare = { row, col };
+        renderBoard();
+      }
+    }
+
+    async function makeMove(fromRow, fromCol, toRow, toCol, moveData = {}, animInfo = null) {
+      const piece = board[fromRow][fromCol];
+      const captured = board[toRow][toCol];
+      const movingColor = currentTurn;
+      const now = getServerNow();
+
+      // Calculate time spent on this move
+      const elapsedOnMove = lastMoveAtMs ? Math.max(0, now - lastMoveAtMs) : 0;
+
+      // Get move details for special moves
+      const validMoves = getValidMoves(fromRow, fromCol);
+      const moveInfo = validMoves.find(m => m.row === toRow && m.col === toCol) || moveData;
+
+      // Store move in history
+      let moveNotation = getMoveNotation(fromRow, fromCol, toRow, toCol, piece, captured);
+
+      // Handle castling
+      if (moveInfo.castle) {
+        const homeRow = movingColor === 'w' ? 7 : 0;
+        if (moveInfo.castle === 'K') {
+          // King-side castle
+          board[homeRow][5] = board[homeRow][7]; // Move rook
+          board[homeRow][7] = '';
+          moveNotation = 'O-O';
+        } else {
+          // Queen-side castle
+          board[homeRow][3] = board[homeRow][0]; // Move rook
+          board[homeRow][0] = '';
+          moveNotation = 'O-O-O';
+        }
+      }
+
+      // Handle en passant capture
+      let enPassantCapture = null;
+      if (moveInfo.enPassant) {
+        const captureRow = movingColor === 'w' ? toRow + 1 : toRow - 1;
+        enPassantCapture = { row: captureRow, col: toCol };
+        board[captureRow][toCol] = ''; // Remove captured pawn
+        moveNotation = getMoveNotation(fromRow, fromCol, toRow, toCol, piece, 'xP');
+      }
+
+      moveHistory.push(moveNotation);
+      updateMoveHistory();
+
+      // Make the move
+      board[toRow][toCol] = piece;
+      board[fromRow][fromCol] = '';
+
+      // Update castling rights
+      if (piece[1] === 'K') {
+        castlingRights[movingColor + 'K'] = false;
+        castlingRights[movingColor + 'Q'] = false;
+      }
+      if (piece[1] === 'R') {
+        if (fromCol === 0) castlingRights[movingColor + 'Q'] = false;
+        if (fromCol === 7) castlingRights[movingColor + 'K'] = false;
+      }
+      // If rook captured, remove castling rights
+      if (captured && captured[1] === 'R') {
+        const oppColor = movingColor === 'w' ? 'b' : 'w';
+        if (toCol === 0) castlingRights[oppColor + 'Q'] = false;
+        if (toCol === 7) castlingRights[oppColor + 'K'] = false;
+      }
+
+      // Set en passant target for next move
+      enPassantTarget = null;
+      if (piece[1] === 'P' && Math.abs(toRow - fromRow) === 2) {
+        enPassantTarget = { row: (fromRow + toRow) / 2, col: fromCol };
+      }
+
+      // Pawn promotion - show selection modal for player, auto-queen for AI/opponent
+      let promotionPiece = 'Q'; // Default to Queen
+      if (piece[1] === 'P' && (toRow === 0 || toRow === 7)) {
+        // Check if this is player's pawn reaching promotion
+        const isPlayerPromotion = (gameMode !== 'online' || piece[0] === playerColor) &&
+          (gameMode !== 'ai' || piece[0] === playerColor);
+
+        if (isPlayerPromotion && !moveData.promoteTo) {
+          // Show promotion modal and wait for selection
+          promotionPiece = await showPromotionModal(piece[0], toRow, toCol);
+        } else if (moveData.promoteTo) {
+          promotionPiece = moveData.promoteTo;
+        }
+        board[toRow][toCol] = piece[0] + promotionPiece;
+      }
+
+      // Create lastMove object - use null instead of undefined for Firebase compatibility
+      lastMove = {
+        fromRow,
+        fromCol,
+        toRow,
+        toCol,
+        castle: moveInfo.castle || null,
+        enPassant: moveInfo.enPassant || null,
+        enPassantCapture: enPassantCapture || null,
+        promoteTo: (piece[1] === 'P' && (toRow === 0 || toRow === 7)) ? promotionPiece : null
+      };
+
+      // Update check status
+      const oppColor = movingColor === 'w' ? 'b' : 'w';
+      kingInCheck = isKingInCheck(oppColor) ? oppColor : null;
+
+      // Play sound effects
+      // Priority: Check > Capture > Move
+      if (kingInCheck) {
+        playSound('kingCheck');
+      } else if (captured || moveInfo.enPassant) {
+        // A piece was captured
+        const capturedPiece = captured || (movingColor === 'w' ? 'bP' : 'wP'); // en passant captures a pawn
+        playSound(getCaptureSound(capturedPiece));
+      } else {
+        // Regular move - play piece-specific sound
+        playSound(getMoveSound(piece));
+      }
+
+      // Update per-color clocks based on who just moved
+      // Deduct elapsed time from the player who just moved
+      if (movingColor === 'w') {
+        whiteTimeMs = Math.max(0, whiteTimeMs - elapsedOnMove);
+      } else {
+        blackTimeMs = Math.max(0, blackTimeMs - elapsedOnMove);
+      }
+
+      // Update lastMoveAtMs to now for the next player's clock
+      lastMoveAtMs = now;
+
+      // Refresh local clock mirrors
+      if (playerColor === 'w') {
+        playerTimeMs = whiteTimeMs;
+        opponentTimeMs = blackTimeMs;
+      } else {
+        playerTimeMs = blackTimeMs;
+        opponentTimeMs = whiteTimeMs;
+      }
+      updateClockUI();
+
+      // Switch turn
+      currentTurn = currentTurn === 'w' ? 'b' : 'w';
+      updateStatus();
+
+      // Save board snapshot for history navigation
+      boardHistory.push({
+        board: JSON.parse(JSON.stringify(board)),
+        lastMove: lastMove ? { ...lastMove } : null,
+        kingInCheck: kingInCheck
+      });
+      viewingMoveIndex = boardHistory.length - 1;
+      isViewingHistory = false;
+      updateNavIndicator();
+
+      // Render board with animation if available
+      if (animInfo) {
+        renderBoard(animInfo);
+      } else {
+        renderBoard();
+      }
+
+      // SYNC TO FIREBASE for online games - FIRE AND FORGET for speed
+      if (gameMode === 'online' && gameId) {
+        isProcessingServerUpdate = true;
+
+        // Prepare sync data - minimal payload for speed
+        const syncData = {
+          boardState: JSON.stringify(board),
+          moveHistory,
+          currentTurn,
+          lastMove,
+          lastMoveAt: serverTimestamp(),
+          whiteTimeMs,
+          blackTimeMs,
+          castlingRights,
+          enPassantTarget: enPassantTarget || null
+        };
+
+        // FAST: Don't await - fire and forget for instant response
+        // The onSnapshot listener handles confirmation
+        updateDoc(doc(db, 'games', gameId), syncData)
+          .then(() => {
+            // Update local gameData reference with new times
+            if (gameData) {
+              gameData.whiteTimeMs = whiteTimeMs;
+              gameData.blackTimeMs = blackTimeMs;
+            }
+            isProcessingServerUpdate = false;
+          })
+          .catch(err => {
+            console.error('Sync move failed', err);
+            isProcessingServerUpdate = false;
+          });
+      }
+
+      // Restart clock for next player
+      restartClock();
+
+      // Check for game over
+      if (isCheckmate(currentTurn)) {
+        const winnerColor = currentTurn === 'w' ? 'black' : 'white';
+        const winnerUid = gameMode === 'online' && gameData ? (winnerColor === 'white' ? gameData.whitePlayer : gameData.blackPlayer) : null;
+        endGame(winnerColor, 'checkmate', winnerUid);
+        return;
+      }
+
+      if (isStalemate(currentTurn)) {
+        endGame('draw', 'stalemate', null);
+        return;
+      }
+
+      // AI move
+      if (gameMode === 'ai' && currentTurn !== playerColor && !gameOver) {
+        setTimeout(() => makeAIMove(), 500);
+      }
+    }
+
+    function getValidMoves(row, col, skipCheckFilter = false) {
+      const piece = board[row][col];
+      if (!piece) return [];
+
+      const color = piece[0];
+      const type = piece[1];
+      const moves = [];
+
+      switch (type) {
+        case 'P': // Pawn
+          const direction = color === 'w' ? -1 : 1;
+          const startRow = color === 'w' ? 6 : 1;
+          const enPassantRow = color === 'w' ? 3 : 4;
+
+          // Forward move
+          const forwardRow = row + direction;
+          if (forwardRow >= 0 && forwardRow < 8 && board[forwardRow][col] === '') {
+            moves.push({ row: forwardRow, col });
+            // Double move from start
+            const doubleRow = row + 2 * direction;
+            if (row === startRow && doubleRow >= 0 && doubleRow < 8 && board[doubleRow][col] === '') {
+              moves.push({ row: doubleRow, col });
+            }
+          }
+          // Diagonal captures
+          [-1, 1].forEach(dc => {
+            const newCol = col + dc;
+            const captureRow = row + direction;
+            if (newCol >= 0 && newCol < 8 && captureRow >= 0 && captureRow < 8) {
+              const target = board[captureRow][newCol];
+              if (target && target[0] !== color) {
+                moves.push({ row: captureRow, col: newCol });
+              }
+            }
+          });
+          // En passant
+          if (enPassantTarget && row === enPassantRow) {
+            if (Math.abs(col - enPassantTarget.col) === 1 && enPassantTarget.row === row + direction) {
+              moves.push({ row: enPassantTarget.row, col: enPassantTarget.col, enPassant: true });
+            }
+          }
+          break;
+
+        case 'R': // Rook
+          addSlidingMoves(moves, row, col, color, [[0, 1], [0, -1], [1, 0], [-1, 0]]);
+          break;
+
+        case 'B': // Bishop
+          addSlidingMoves(moves, row, col, color, [[1, 1], [1, -1], [-1, 1], [-1, -1]]);
+          break;
+
+        case 'Q': // Queen
+          addSlidingMoves(moves, row, col, color, [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]);
+          break;
+
+        case 'K': // King
+          [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([dr, dc]) => {
+            const newRow = row + dr;
+            const newCol = col + dc;
+            if (newRow >= 0 && newRow < 8 && newCol >= 0 && newCol < 8) {
+              const target = board[newRow][newCol];
+              if (!target || target[0] !== color) {
+                moves.push({ row: newRow, col: newCol });
+              }
+            }
+          });
+          // Castling
+          if (!skipCheckFilter && !isKingInCheck(color)) {
+            const homeRow = color === 'w' ? 7 : 0;
+            if (row === homeRow && col === 4) {
+              // King-side castling
+              if (castlingRights[color + 'K'] &&
+                board[homeRow][5] === '' && board[homeRow][6] === '' &&
+                board[homeRow][7] === color + 'R' &&
+                !isSquareAttacked(homeRow, 5, color) && !isSquareAttacked(homeRow, 6, color)) {
+                moves.push({ row: homeRow, col: 6, castle: 'K' });
+              }
+              // Queen-side castling
+              if (castlingRights[color + 'Q'] &&
+                board[homeRow][1] === '' && board[homeRow][2] === '' && board[homeRow][3] === '' &&
+                board[homeRow][0] === color + 'R' &&
+                !isSquareAttacked(homeRow, 2, color) && !isSquareAttacked(homeRow, 3, color)) {
+                moves.push({ row: homeRow, col: 2, castle: 'Q' });
+              }
+            }
+          }
+          break;
+
+        case 'N': // Knight
+          [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]].forEach(([dr, dc]) => {
+            const newRow = row + dr;
+            const newCol = col + dc;
+            if (newRow >= 0 && newRow < 8 && newCol >= 0 && newCol < 8) {
+              const target = board[newRow][newCol];
+              if (!target || target[0] !== color) {
+                moves.push({ row: newRow, col: newCol });
+              }
+            }
+          });
+          break;
+      }
+
+      // Filter out moves that leave king in check
+      if (!skipCheckFilter) {
+        return moves.filter(move => {
+          // Simulate the move
+          const originalTarget = board[move.row][move.col];
+          const originalFrom = board[row][col];
+          let capturedEnPassant = null;
+
+          board[move.row][move.col] = originalFrom;
+          board[row][col] = '';
+
+          // Handle en passant capture simulation
+          if (move.enPassant) {
+            const captureRow = color === 'w' ? move.row + 1 : move.row - 1;
+            capturedEnPassant = board[captureRow][move.col];
+            board[captureRow][move.col] = '';
+          }
+
+          // Handle castling simulation
+          if (move.castle) {
+            const homeRow = color === 'w' ? 7 : 0;
+            if (move.castle === 'K') {
+              board[homeRow][5] = board[homeRow][7];
+              board[homeRow][7] = '';
+            } else {
+              board[homeRow][3] = board[homeRow][0];
+              board[homeRow][0] = '';
+            }
+          }
+
+          const inCheck = isKingInCheck(color);
+
+          // Undo the move
+          board[row][col] = originalFrom;
+          board[move.row][move.col] = originalTarget;
+
+          if (move.enPassant) {
+            const captureRow = color === 'w' ? move.row + 1 : move.row - 1;
+            board[captureRow][move.col] = capturedEnPassant;
+          }
+
+          if (move.castle) {
+            const homeRow = color === 'w' ? 7 : 0;
+            if (move.castle === 'K') {
+              board[homeRow][7] = board[homeRow][5];
+              board[homeRow][5] = '';
+            } else {
+              board[homeRow][0] = board[homeRow][3];
+              board[homeRow][3] = '';
+            }
+          }
+
+          return !inCheck;
+        });
+      }
+
+      return moves;
+    }
+
+    function isSquareAttacked(row, col, byColor) {
+      // Check if square is attacked by opponent of byColor
+      const oppColor = byColor === 'w' ? 'b' : 'w';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const piece = board[r][c];
+          if (piece && piece[0] === oppColor) {
+            const moves = getValidMoves(r, c, true); // Skip check filter to avoid recursion
+            if (moves.some(m => m.row === row && m.col === col)) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function addSlidingMoves(moves, row, col, color, directions) {
+      directions.forEach(([dr, dc]) => {
+        let newRow = row + dr;
+        let newCol = col + dc;
+        while (newRow >= 0 && newRow < 8 && newCol >= 0 && newCol < 8) {
+          const target = board[newRow][newCol];
+          if (!target) {
+            moves.push({ row: newRow, col: newCol });
+          } else {
+            if (target[0] !== color) {
+              // Can capture opponent's piece
+              moves.push({ row: newRow, col: newCol });
+            }
+            break; // Stop sliding after hitting any piece
+          }
+          newRow += dr;
+          newCol += dc;
+        }
+      });
+    }
+
+    function getAllMoves(color) {
+      const moves = [];
+      for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+          const piece = board[row][col];
+          if (piece && piece[0] === color) {
+            const pieceMoves = getValidMoves(row, col);
+            pieceMoves.forEach(m => moves.push({ from: { row, col }, to: m }));
+          }
+        }
+      }
+      return moves;
+    }
+
+    function isKingInCheck(color) {
+      // Find king position
+      let kingPos = null;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (board[r][c] === color + 'K') {
+            kingPos = { row: r, col: c };
+            break;
+          }
+        }
+      }
+      if (!kingPos) return false;
+
+      // Check if any opponent piece can capture the king
+      const oppColor = color === 'w' ? 'b' : 'w';
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const piece = board[r][c];
+          if (piece && piece[0] === oppColor) {
+            const moves = getValidMoves(r, c, true); // Skip check filter to avoid recursion
+            if (moves.some(m => m.row === kingPos.row && m.col === kingPos.col)) {
+              return true;
+            }
+          }
+        }
+      }
+      return false;
+    }
+
+    function isCheckmate(color) {
+      if (!isKingInCheck(color)) return false;
+      return getAllMoves(color).length === 0;
+    }
+
+    function isStalemate(color) {
+      if (isKingInCheck(color)) return false;
+      return getAllMoves(color).length === 0;
+    }
+
+    function makeAIMove() {
+      if (gameOver) return;
+
+      const moves = getAllMoves('b');
+      if (moves.length === 0) return;
+
+      let selectedMove;
+
+      // Different strategies based on difficulty
+      if (difficulty === 'easy') {
+        // Random move
+        selectedMove = moves[Math.floor(Math.random() * moves.length)];
+      } else if (difficulty === 'medium') {
+        // Prefer captures, then random
+        const captures = moves.filter(m => board[m.to.row][m.to.col]);
+        selectedMove = captures.length > 0 ? captures[Math.floor(Math.random() * captures.length)] : moves[Math.floor(Math.random() * moves.length)];
+      } else if (difficulty === 'hard') {
+        // Prioritize high-value captures
+        const pieceValues = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100 };
+        let bestScore = -Infinity;
+        moves.forEach(m => {
+          const captured = board[m.to.row][m.to.col];
+          const score = captured ? pieceValues[captured[1]] : 0;
+          if (score > bestScore || (score === bestScore && Math.random() > 0.5)) {
+            bestScore = score;
+            selectedMove = m;
+          }
+        });
+      } else {
+        // Master: basic minimax-like evaluation
+        const pieceValues = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 100 };
+        let bestScore = -Infinity;
+        moves.forEach(m => {
+          const captured = board[m.to.row][m.to.col];
+          let score = captured ? pieceValues[captured[1]] * 10 : 0;
+          // Control center bonus
+          if ((m.to.row === 3 || m.to.row === 4) && (m.to.col === 3 || m.to.col === 4)) {
+            score += 2;
+          }
+          // Development bonus
+          if (board[m.from.row][m.from.col][1] === 'N' || board[m.from.row][m.from.col][1] === 'B') {
+            if (m.from.row === 0) score += 1;
+          }
+          score += Math.random();
+          if (score > bestScore) {
+            bestScore = score;
+            selectedMove = m;
+          }
+        });
+      }
+
+      if (selectedMove) {
+        // AI always promotes to Queen
+        const moveData = { promoteTo: 'Q' };
+        makeMove(selectedMove.from.row, selectedMove.from.col, selectedMove.to.row, selectedMove.to.col, moveData);
+        renderBoard();
+      }
+    }
+
+    function getMoveNotation(fromRow, fromCol, toRow, toCol, piece, captured) {
+      const files = 'abcdefgh';
+      const ranks = '87654321';
+      const pieceSymbols = { K: 'K', Q: 'Q', R: 'R', B: 'B', N: 'N', P: '' };
+      const captureStr = captured ? 'x' : '';
+      const pieceLetter = pieceSymbols[piece[1]];
+      return `${pieceLetter}${captureStr}${files[toCol]}${ranks[toRow]}`;
+    }
+
+    function updateMoveHistory() {
+      const container = document.getElementById('move-history');
+      const formatted = [];
+      for (let i = 0; i < moveHistory.length; i += 2) {
+        const moveNum = Math.floor(i / 2) + 1;
+        const whiteMove = moveHistory[i] || '';
+        const blackMove = moveHistory[i + 1] || '';
+        formatted.push(`<div class="flex gap-2"><span class="text-stone-500 w-6">${moveNum}.</span><span class="w-12">${whiteMove}</span><span>${blackMove}</span></div>`);
+      }
+      container.innerHTML = formatted.join('') || '<div class="text-stone-400">Game started...</div>';
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function updateStatus() {
+      const statusEl = document.getElementById('game-status');
+      const infoEl = document.getElementById('game-info');
+
+      if (gameOver) return;
+
+      const color = currentTurn === 'w' ? 'White' : 'Black';
+      const isCheck = isKingInCheck(currentTurn);
+
+      statusEl.textContent = `${color}'s Turn`;
+      statusEl.className = `text-lg ${currentTurn === 'w' ? 'text-amber-400' : 'text-amber-400'}`;
+
+      if (isCheck) {
+        infoEl.textContent = '⚠️ Check!';
+        infoEl.className = 'text-sm text-red-400 mt-1';
+      } else {
+        infoEl.textContent = '';
+      }
+    }
+
+    async function endGame(winner, reason, winnerUid = null) {
+      if (gameOver) return;
+      gameOver = true;
+      clearInterval(clockInterval);
+
+      // Play checkmate/resign sound effect
+      if (reason === 'checkmate' || reason === 'resign') {
+        playSound('kingDeath');
+      }
+
+      // Delete all chat messages for online games (no permanent storage)
+      if (gameMode === 'online' && gameId) {
+        deleteAllChatMessages();
+      }
+
+      const modal = document.getElementById('game-over-modal');
+      const icon = document.getElementById('modal-icon');
+      const title = document.getElementById('modal-title');
+      const message = document.getElementById('modal-message');
+      const rating = document.getElementById('modal-rating');
+
+      const resolvedWinnerUid = winnerUid || (gameData && winner !== 'draw' ? (winner === 'white' ? gameData.whitePlayer : gameData.blackPlayer) : null);
+      const playerWon = winner === 'draw' ? false : (resolvedWinnerUid ? resolvedWinnerUid === currentUser.uid : ((winner === 'white' && playerColor === 'w') || (winner === 'black' && playerColor === 'b')));
+      const isDraw = winner === 'draw';
+
+      // Calculate rating change
+      const ratingChange = isDraw ? 0 : (playerWon ? 10 : -10);
+      const shouldUpdateRating = isRated || gameMode === 'ai';
+
+      if (isDraw) {
+        icon.className = 'w-20 h-20 mx-auto rounded-full bg-neutral-500/20 grid place-items-center mb-4';
+        icon.innerHTML = '<svg class="w-10 h-10 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+        title.textContent = 'Draw!';
+        message.textContent = reason === 'stalemate' ? 'Game ended in stalemate' : 'Game ended in a draw';
+        rating.textContent = 'No rating change';
+        rating.className = 'text-lg font-bold text-stone-400 mb-6';
+      } else if (playerWon) {
+        icon.className = 'w-20 h-20 mx-auto rounded-full bg-emerald-500/20 grid place-items-center mb-4';
+        icon.innerHTML = '<svg class="w-10 h-10 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>';
+        title.textContent = 'Victory!';
+        message.textContent = reason === 'checkmate' ? 'Checkmate!' : 'Opponent resigned';
+        rating.textContent = shouldUpdateRating ? '+10 Rating' : 'Casual game';
+        rating.className = 'text-lg font-bold text-emerald-400 mb-6';
+      } else {
+        icon.className = 'w-20 h-20 mx-auto rounded-full bg-red-500/20 grid place-items-center mb-4';
+        icon.innerHTML = '<svg class="w-10 h-10 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>';
+        title.textContent = 'Defeat';
+        message.textContent = reason === 'checkmate' ? 'Checkmate!' : 'You resigned';
+        rating.textContent = shouldUpdateRating ? '-10 Rating' : 'Casual game';
+        rating.className = 'text-lg font-bold text-red-400 mb-6';
+      }
+
+      document.getElementById('game-status').textContent = 'Game Over';
+
+      // Debug: Log game end state
+      console.log('=== GAME END DEBUG ===');
+      console.log('currentUser:', currentUser?.uid);
+      console.log('gameMode:', gameMode);
+      console.log('shouldUpdateRating:', shouldUpdateRating);
+      console.log('isRated:', isRated);
+      console.log('playerWon:', playerWon);
+      console.log('isDraw:', isDraw);
+      console.log('ratingChange:', ratingChange);
+
+      // Save game result to Firebase - EACH PLAYER ONLY UPDATES THEIR OWN STATS
+      if (currentUser && shouldUpdateRating) {
+        try {
+          const result = isDraw ? 'draw' : (playerWon ? 'win' : 'loss');
+          const opponentUid = gameData ? (playerColor === 'w' ? gameData.blackPlayer : gameData.whitePlayer) : null;
+
+          console.log('Updating stats for:', currentUser.uid, 'Result:', result);
+
+          // Update ONLY current user's stats (opponent updates their own)
+          const updateData = {
+            gamesPlayed: increment(1),
+            rating: increment(ratingChange), // Use increment to avoid race conditions
+            lastSeen: serverTimestamp()
+          };
+
+          if (result === 'win') {
+            updateData.wins = increment(1);
+            updateData.streak = increment(1);
+            // Update best streak if needed
+            const currentStreak = (userProfile?.streak || 0) + 1;
+            const bestStreak = userProfile?.bestStreak || 0;
+            if (currentStreak > bestStreak) {
+              updateData.bestStreak = currentStreak;
+            }
+          } else if (result === 'loss') {
+            updateData.losses = increment(1);
+            updateData.streak = 0; // Reset streak on loss
+          } else {
+            updateData.draws = increment(1);
+          }
+
+          console.log('Update data:', JSON.stringify(updateData, (key, value) => {
+            if (typeof value === 'object' && value !== null && value.operand !== undefined) {
+              return `increment(${value.operand})`;
+            }
+            return value;
+          }));
+
+          await updateDoc(doc(db, 'users', currentUser.uid), updateData);
+          console.log('✅ User stats updated successfully!');
+
+          // Save game record to games collection for history
+          if (gameMode === 'ai' || gameMode === 'local') {
+            // Create new game document for AI/local games
+            const gameDoc = await addDoc(collection(db, 'games'), {
+              player1: currentUser.uid,
+              player2: gameMode === 'ai' ? 'AI' : 'Local',
+              players: [currentUser.uid], // For dashboard query compatibility
+              whitePlayer: playerColor === 'w' ? currentUser.uid : (gameMode === 'ai' ? 'AI' : 'Local'),
+              blackPlayer: playerColor === 'b' ? currentUser.uid : (gameMode === 'ai' ? 'AI' : 'Local'),
+              winner: isDraw ? null : (playerWon ? currentUser.uid : (gameMode === 'ai' ? 'AI' : 'Local')),
+              result: result, // 'win', 'loss', 'draw'
+              gameType: gameMode,
+              reason: reason, // 'checkmate', 'resign', 'stalemate'
+              moves: moveHistory,
+              ratingChanges: {
+                [currentUser.uid]: ratingChange
+              },
+              status: 'completed',
+              playedAt: serverTimestamp(),
+              createdAt: serverTimestamp()
+            });
+            console.log('✅ AI/Local game record saved, ID:', gameDoc.id);
+          } else if (gameId && gameData && (playerWon || isDraw)) {
+            // Update game document for online games - ONLY if this player won OR it's a draw (to avoid duplicate updates)
+            // The loser will see the completion via onSnapshot
+            await updateDoc(doc(db, 'games', gameId), {
+              status: 'completed',
+              result: reason, // Use actual reason (checkmate/resign/stalemate)
+              winner: isDraw ? null : currentUser.uid,
+              moves: moveHistory,
+              ratingChanges: isDraw ? {} : {
+                [currentUser.uid]: ratingChange,
+                [opponentUid]: -ratingChange
+              },
+              playedAt: serverTimestamp()
+            });
+            console.log('✅ Online game record updated');
+          }
+
+          console.log('✅ Game saved successfully');
+        } catch (e) {
+          console.error('❌ Error saving game:', e);
+          showToast('Error', 'Failed to save game result. Check console.', 'error');
+        }
+      } else {
+        console.warn('⚠️ Stats NOT updated because:', !currentUser ? 'No currentUser' : 'shouldUpdateRating is false');
+      }
+
+      modal.classList.remove('hidden');
+
+      // Start listening for rematch requests from opponent (online games only)
+      if (gameMode === 'online' && gameId && currentUser) {
+        startRematchListener();
+      }
+    }
+
+    // Listen for incoming rematch requests when game is over
+    let rematchListenerUnsub = null;
+    function startRematchListener() {
+      if (rematchListenerUnsub) return; // Already listening
+
+      rematchListenerUnsub = onSnapshot(
+        query(
+          collection(db, 'challenges'),
+          where('opponentId', '==', currentUser.uid),
+          where('previousGameId', '==', gameId),
+          where('type', '==', 'rematch'),
+          where('status', '==', 'pending')
+        ),
+        (snapshot) => {
+          snapshot.docChanges().forEach((change) => {
+            if (change.type === 'added') {
+              const data = change.doc.data();
+              showIncomingRematch(change.doc.id, data);
+            }
+          });
+        }
+      );
+    }
+
+    // Show incoming rematch request to opponent
+    function showIncomingRematch(challengeId, data) {
+      pendingRematchId = challengeId;
+
+      const rematchModal = document.getElementById('rematch-modal');
+      const rematchTitle = document.getElementById('rematch-title');
+      const rematchMessage = document.getElementById('rematch-message');
+      const rematchButtons = document.getElementById('rematch-buttons');
+      const rematchCancel = document.getElementById('rematch-cancel');
+
+      rematchTitle.textContent = '🔄 Rematch Request';
+      rematchMessage.textContent = `${data.challengerName || 'Opponent'} wants a rematch!`;
+      rematchButtons.classList.remove('hidden');
+      rematchCancel.classList.add('hidden');
+      rematchModal.classList.remove('hidden');
+    }
+
+    // ========== CHAT SYSTEM ==========
+
+    // Initialize chat for online games
+    function initChat() {
+      if (gameMode !== 'online' || !gameId) return;
+
+      // Show chat panel for online games
+      document.getElementById('chat-panel').classList.remove('hidden');
+
+      // Subscribe to chat messages
+      subscribeToChat();
+
+      // Subscribe to typing status
+      subscribeToTyping();
+    }
+
+    // Subscribe to chat messages in Firestore
+    function subscribeToChat() {
+      if (!gameId || chatUnsub) return;
+
+      const messagesRef = collection(db, 'games', gameId, 'messages');
+      const q = query(messagesRef, orderBy('timestamp', 'asc'));
+
+      chatUnsub = onSnapshot(q, (snapshot) => {
+        chatMessages = [];
+        snapshot.forEach((doc) => {
+          chatMessages.push({ id: doc.id, ...doc.data() });
+        });
+        renderChatMessages();
+      });
+    }
+
+    // Subscribe to typing status in game document
+    function subscribeToTyping() {
+      // Typing status is already monitored via gameUnsub
+      // We just need to check for typing field updates
+    }
+
+    // Render chat messages
+    function renderChatMessages() {
+      const container = document.getElementById('chat-messages');
+      if (!container) return;
+
+      if (chatMessages.length === 0) {
+        container.innerHTML = `
+          <div class="text-center text-xs text-stone-500 py-4">
+            💬 Chat with your opponent!
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = chatMessages.map(msg => {
+        const isMe = msg.senderId === currentUser?.uid;
+        const time = msg.timestamp?.toDate?.() ?
+          new Date(msg.timestamp.toDate()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) :
+          '';
+
+        return `
+          <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+            <div class="max-w-[80%] ${isMe ? 'bg-amber-500/20 text-amber-100' : 'bg-neutral-700/50 text-stone-200'} px-3 py-2 rounded-xl text-sm">
+              <div class="font-medium text-xs ${isMe ? 'text-amber-400' : 'text-stone-400'} mb-0.5">${isMe ? 'You' : (opponentData?.username || 'Opponent')}</div>
+              <div class="break-words">${escapeHtml(msg.text)}</div>
+              <div class="text-[10px] ${isMe ? 'text-amber-400/60' : 'text-stone-500'} mt-0.5 text-right">${time}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Scroll to bottom
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // Escape HTML to prevent XSS
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Send chat message
+    async function sendChatMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+
+      if (!text || !gameId || !currentUser) return;
+
+      input.value = '';
+      input.focus();
+
+      // Hide emoji picker
+      document.getElementById('emoji-picker').classList.add('hidden');
+
+      // Clear typing status
+      clearTypingStatus();
+
+      try {
+        const messagesRef = collection(db, 'games', gameId, 'messages');
+        await addDoc(messagesRef, {
+          senderId: currentUser.uid,
+          senderName: userProfile?.username || 'Player',
+          text: text,
+          timestamp: serverTimestamp()
+        });
+      } catch (e) {
+        console.error('Failed to send message:', e);
+      }
+    }
+
+    // Handle typing indicator
+    function handleTyping() {
+      if (!gameId || !currentUser || gameMode !== 'online') return;
+
+      // Set typing status in game document
+      if (!isTyping) {
+        isTyping = true;
+        updateTypingStatus(true);
+      }
+
+      // Clear existing timeout
+      if (typingTimeout) clearTimeout(typingTimeout);
+
+      // Set timeout to clear typing status
+      typingTimeout = setTimeout(() => {
+        clearTypingStatus();
+      }, 2000);
+    }
+
+    // Update typing status in Firestore
+    async function updateTypingStatus(typing) {
+      if (!gameId || !currentUser) return;
+
+      const field = playerColor === 'w' ? 'whiteTyping' : 'blackTyping';
+      try {
+        await updateDoc(doc(db, 'games', gameId), {
+          [field]: typing ? currentUser.uid : null
+        });
+      } catch (e) {
+        // Ignore typing update failures
+      }
+    }
+
+    // Clear typing status
+    function clearTypingStatus() {
+      if (isTyping) {
+        isTyping = false;
+        updateTypingStatus(false);
+      }
+      if (typingTimeout) {
+        clearTimeout(typingTimeout);
+        typingTimeout = null;
+      }
+    }
+
+    // Show/hide opponent typing indicator (called from game snapshot listener)
+    function updateTypingIndicator(gameData) {
+      const typingIndicator = document.getElementById('typing-indicator');
+      const typingUser = document.getElementById('typing-user');
+      if (!typingIndicator) return;
+
+      // Check if opponent is typing
+      const opponentTypingField = playerColor === 'w' ? 'blackTyping' : 'whiteTyping';
+      const opponentIsTyping = gameData?.[opponentTypingField] && gameData[opponentTypingField] !== currentUser?.uid;
+
+      if (opponentIsTyping) {
+        typingUser.textContent = opponentData?.username || 'Opponent';
+        typingIndicator.classList.remove('hidden');
+      } else {
+        typingIndicator.classList.add('hidden');
+      }
+    }
+
+    // Toggle emoji picker
+    function toggleEmojiPicker() {
+      const picker = document.getElementById('emoji-picker');
+      picker.classList.toggle('hidden');
+    }
+
+    // Insert emoji into chat input
+    function insertEmoji(emoji) {
+      const input = document.getElementById('chat-input');
+      const cursorPos = input.selectionStart;
+      const before = input.value.substring(0, cursorPos);
+      const after = input.value.substring(cursorPos);
+      input.value = before + emoji + after;
+      input.focus();
+      input.setSelectionRange(cursorPos + emoji.length, cursorPos + emoji.length);
+
+      // Hide picker after selection
+      document.getElementById('emoji-picker').classList.add('hidden');
+    }
+
+    // Toggle chat minimize/expand
+    function toggleChatMinimize() {
+      chatMinimized = !chatMinimized;
+      const chatBody = document.getElementById('chat-body');
+      const minimizeBtn = document.getElementById('chat-minimize-btn');
+
+      if (chatMinimized) {
+        chatBody.classList.add('hidden');
+        minimizeBtn.innerHTML = '<svg class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"/></svg>';
+      } else {
+        chatBody.classList.remove('hidden');
+        minimizeBtn.innerHTML = '<svg class="w-4 h-4 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>';
+      }
+    }
+
+    // Delete all chat messages when game ends (no permanent storage)
+    async function deleteAllChatMessages() {
+      if (!gameId) return;
+
+      try {
+        const messagesRef = collection(db, 'games', gameId, 'messages');
+        const snapshot = await getDocs(messagesRef);
+
+        // Delete all messages
+        const deletePromises = [];
+        snapshot.forEach((docSnap) => {
+          deletePromises.push(deleteDoc(doc(db, 'games', gameId, 'messages', docSnap.id)));
+        });
+
+        await Promise.all(deletePromises);
+        console.log('Chat messages deleted');
+      } catch (e) {
+        console.error('Failed to delete chat messages:', e);
+      }
+
+      // Unsubscribe from chat
+      if (chatUnsub) {
+        chatUnsub();
+        chatUnsub = null;
+      }
+    }
+
+    // ========== END CHAT SYSTEM ==========
+
+    // Event listeners
+    document.getElementById('back-btn').addEventListener('click', () => {
+      if (gameOver) {
+        window.location.href = 'play.html';
+        return;
+      }
+      showConfirm('Leave game?', 'Your current game will be lost.').then(ok => {
+        if (ok) window.location.href = 'play.html';
+      });
+    });
+
+    document.getElementById('resign-btn').addEventListener('click', async () => {
+      if (gameOver) return;
+      const confirmChoice = await showConfirm('Resign game?', 'Andi bandi sandi jisne resign kra.....');
+      if (!confirmChoice) return;
+
+      // INSTANT: Show game over immediately (optimistic UI)
+      const winnerUid = playerColor === 'w' ? gameData?.blackPlayer : gameData?.whitePlayer;
+      endGame(playerColor === 'w' ? 'black' : 'white', 'resign', winnerUid);
+
+      // Update Firebase in background (fire and forget)
+      if (gameMode === 'online' && gameId && winnerUid) {
+        updateDoc(doc(db, 'games', gameId), {
+          status: 'resigned',
+          winner: winnerUid,
+          result: 'resign',
+          playedAt: serverTimestamp()
+        }).catch(e => console.error('Resign sync failed:', e));
+      }
+    });
+
+    document.getElementById('new-game-btn').addEventListener('click', () => {
+      if (gameOver) {
+        document.getElementById('game-over-modal').classList.add('hidden');
+        initGame();
+        return;
+      }
+      showConfirm('Start new game?', 'Current game progress will reset.').then(ok => {
+        if (ok) {
+          document.getElementById('game-over-modal').classList.add('hidden');
+          initGame();
+        }
+      });
+    });
+
+    document.getElementById('flip-board-btn').addEventListener('click', () => {
+      flipped = !flipped;
+      renderBoard();
+    });
+
+    // Sound toggle button
+    document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      localStorage.setItem('nc_sound_enabled', soundEnabled);
+      updateSoundToggleUI();
+      // Play a sample sound to confirm
+      if (soundEnabled) playSound('pawnMove');
+    });
+
+    // Update sound toggle UI
+    function updateSoundToggleUI() {
+      const iconOn = document.getElementById('sound-icon-on');
+      const iconOff = document.getElementById('sound-icon-off');
+      const text = document.getElementById('sound-toggle-text');
+      if (soundEnabled) {
+        iconOn.classList.remove('hidden');
+        iconOff.classList.add('hidden');
+        text.textContent = 'Sound Effects: ON';
+      } else {
+        iconOn.classList.add('hidden');
+        iconOff.classList.remove('hidden');
+        text.textContent = 'Sound Effects: OFF';
+      }
+    }
+    // Initialize sound toggle UI on load
+    updateSoundToggleUI();
+
+    document.getElementById('modal-play-again').addEventListener('click', () => {
+      document.getElementById('game-over-modal').classList.add('hidden');
+
+      if (gameMode === 'online' && gameId && opponentData) {
+        // Online: Send rematch request to opponent
+        sendRematchRequest();
+      } else {
+        // AI/Local: Show color selection modal
+        showColorSelectModal();
+      }
+    });
+
+    // ========== COLOR SELECTION MODAL ==========
+    function showColorSelectModal() {
+      document.getElementById('color-select-modal').classList.remove('hidden');
+    }
+
+    function hideColorSelectModal() {
+      document.getElementById('color-select-modal').classList.add('hidden');
+    }
+
+    function startGameWithColor(selectedColor) {
+      hideColorSelectModal();
+
+      // Set player color based on selection
+      if (selectedColor === 'random') {
+        playerColor = Math.random() < 0.5 ? 'w' : 'b';
+      } else if (selectedColor === 'white') {
+        playerColor = 'w';
+      } else {
+        playerColor = 'b';
+      }
+
+      // Flip board if playing black
+      flipped = playerColor === 'b';
+
+      // For local games, always start as white perspective
+      if (gameMode === 'local') {
+        flipped = false;
+      }
+
+      initGame();
+    }
+
+    document.getElementById('color-white')?.addEventListener('click', () => startGameWithColor('white'));
+    document.getElementById('color-black')?.addEventListener('click', () => startGameWithColor('black'));
+    document.getElementById('color-random')?.addEventListener('click', () => startGameWithColor('random'));
+    document.getElementById('color-cancel')?.addEventListener('click', hideColorSelectModal);
+
+    // ========== REMATCH REQUEST SYSTEM (Online) ==========
+    let rematchUnsub = null;
+    let pendingRematchId = null;
+
+    async function sendRematchRequest() {
+      if (!gameId || !currentUser || !opponentData) return;
+
+      const rematchModal = document.getElementById('rematch-modal');
+      const rematchTitle = document.getElementById('rematch-title');
+      const rematchMessage = document.getElementById('rematch-message');
+      const rematchButtons = document.getElementById('rematch-buttons');
+      const rematchCancel = document.getElementById('rematch-cancel');
+
+      // Show waiting state
+      rematchTitle.textContent = 'Rematch Requested';
+      rematchMessage.textContent = `Waiting for ${opponentData.username || 'opponent'} to respond...`;
+      rematchButtons.classList.add('hidden');
+      rematchCancel.classList.remove('hidden');
+      rematchModal.classList.remove('hidden');
+
+      try {
+        // Create rematch request in Firestore
+        const rematchRef = await addDoc(collection(db, 'challenges'), {
+          type: 'rematch',
+          challengerId: currentUser.uid,
+          challengerName: userProfile?.username || 'Player',
+          challengerRating: userProfile?.rating || 500,
+          opponentId: opponentData.uid,
+          opponentName: opponentData.username,
+          previousGameId: gameId,
+          timeControl: timeControlMinutes,
+          rated: isRated,
+          challengerColor: playerColor === 'w' ? 'black' : 'white', // Swap colors
+          opponentColor: playerColor === 'w' ? 'white' : 'black',
+          status: 'pending',
+          createdAt: serverTimestamp()
+        });
+
+        pendingRematchId = rematchRef.id;
+
+        // Listen for response
+        rematchUnsub = onSnapshot(doc(db, 'challenges', rematchRef.id), (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data();
+
+          if (data.status === 'accepted' && data.gameId) {
+            // Rematch accepted! Go to new game
+            cleanupRematch();
+            window.location.href = `game.html?gameId=${data.gameId}`;
+          } else if (data.status === 'declined') {
+            // Rematch declined
+            cleanupRematch();
+            showToast('Declined', `${opponentData.username || 'Opponent'} declined the rematch`, 'info');
+          }
+        });
+      } catch (e) {
+        console.error('Failed to send rematch request:', e);
+        rematchModal.classList.add('hidden');
+        showToast('Error', 'Failed to send rematch request', 'error');
+      }
+    }
+
+    function cleanupRematch() {
+      document.getElementById('rematch-modal').classList.add('hidden');
+      if (rematchUnsub) {
+        rematchUnsub();
+        rematchUnsub = null;
+      }
+      pendingRematchId = null;
+    }
+
+    document.getElementById('rematch-cancel')?.addEventListener('click', async () => {
+      // Cancel rematch request
+      if (pendingRematchId) {
+        try {
+          await deleteDoc(doc(db, 'challenges', pendingRematchId));
+        } catch (e) { }
+      }
+      cleanupRematch();
+    });
+
+    document.getElementById('rematch-accept')?.addEventListener('click', async () => {
+      if (!pendingRematchId) return;
+
+      try {
+        const challengeDoc = await getDoc(doc(db, 'challenges', pendingRematchId));
+        if (!challengeDoc.exists()) return;
+        const challenge = challengeDoc.data();
+
+        // Create new game
+        const INITIAL_BOARD = [
+          ['bR', 'bN', 'bB', 'bQ', 'bK', 'bB', 'bN', 'bR'],
+          ['bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP'],
+          ['', '', '', '', '', '', '', ''],
+          ['', '', '', '', '', '', '', ''],
+          ['', '', '', '', '', '', '', ''],
+          ['', '', '', '', '', '', '', ''],
+          ['wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP'],
+          ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR']
+        ];
+        const tc = challenge.timeControl || 10;
+        const baseTimeMs = tc * 60 * 1000;
+
+        const gameRef = await addDoc(collection(db, 'games'), {
+          players: [challenge.challengerId, challenge.opponentId],
+          whitePlayer: challenge.opponentColor === 'white' ? challenge.opponentId : challenge.challengerId,
+          blackPlayer: challenge.opponentColor === 'black' ? challenge.opponentId : challenge.challengerId,
+          timeControl: tc,
+          rated: challenge.rated,
+          status: 'active',
+          result: null,
+          winner: null,
+          moves: [],
+          moveHistory: [],
+          boardState: JSON.stringify(INITIAL_BOARD),
+          currentTurn: 'w',
+          lastMove: null,
+          whiteTimeMs: baseTimeMs,
+          blackTimeMs: baseTimeMs,
+          lastMoveAt: serverTimestamp(),
+          ratingChanges: {},
+          createdAt: serverTimestamp(),
+          startedAt: serverTimestamp()
+        });
+
+        // Update challenge
+        await updateDoc(doc(db, 'challenges', pendingRematchId), {
+          status: 'accepted',
+          gameId: gameRef.id,
+          acceptedAt: serverTimestamp()
+        });
+
+        cleanupRematch();
+        window.location.href = `game.html?gameId=${gameRef.id}`;
+      } catch (e) {
+        console.error('Failed to accept rematch:', e);
+        showToast('Error', 'Failed to accept rematch', 'error');
+      }
+    });
+
+    document.getElementById('rematch-decline')?.addEventListener('click', async () => {
+      if (!pendingRematchId) return;
+
+      try {
+        await updateDoc(doc(db, 'challenges', pendingRematchId), { status: 'declined' });
+      } catch (e) { }
+      cleanupRematch();
+    });
+
+    document.getElementById('wait-cancel').addEventListener('click', () => {
+      window.location.href = 'friends.html';
+    });
+
+    document.getElementById('confirm-ok').addEventListener('click', () => hideConfirm(true));
+    document.getElementById('confirm-cancel').addEventListener('click', () => hideConfirm(false));
+
+    // Move navigation buttons
+    document.getElementById('nav-first').addEventListener('click', navFirst);
+    document.getElementById('nav-prev').addEventListener('click', navPrev);
+    document.getElementById('nav-next').addEventListener('click', navNext);
+    document.getElementById('nav-last').addEventListener('click', navLast);
+
+    // Keyboard navigation (arrow keys)
+    document.addEventListener('keydown', (e) => {
+      // Don't interfere with input fields
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navPrev();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (isViewingHistory) {
+          navNext();
+        }
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        navFirst();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        navLast();
+      }
+    });
+
+    // ========== CHAT EVENT LISTENERS ==========
+
+    // Send message button
+    document.getElementById('chat-send-btn')?.addEventListener('click', sendChatMessage);
+
+    // Enter key to send message
+    document.getElementById('chat-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendChatMessage();
+      }
+    });
+
+    // Input typing handler
+    document.getElementById('chat-input')?.addEventListener('input', handleTyping);
+
+    // Emoji toggle button
+    document.getElementById('emoji-toggle-btn')?.addEventListener('click', toggleEmojiPicker);
+
+    // Emoji button clicks
+    document.querySelectorAll('.emoji-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        insertEmoji(btn.textContent);
+      });
+    });
+
+    // Chat minimize button
+    document.getElementById('chat-minimize-btn')?.addEventListener('click', toggleChatMinimize);
+
+    // Close emoji picker when clicking outside
+    document.addEventListener('click', (e) => {
+      const picker = document.getElementById('emoji-picker');
+      const toggleBtn = document.getElementById('emoji-toggle-btn');
+      if (picker && !picker.contains(e.target) && !toggleBtn?.contains(e.target)) {
+        picker.classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+
+</html>

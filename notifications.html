@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications | NaughtyChess</title>
+  <!-- Preconnect for faster loading -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/custom.css">
+  <script src="js/toast.js"></script>
+</head>
+
+<body class="min-h-screen text-stone-100">
+  <!-- Navigation -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-neutral-950/70 border-b border-amber-900/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <a href="dashboard.html"
+            class="flex items-center gap-2 text-stone-400 hover:text-amber-400 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Back</span>
+          </a>
+        </div>
+        <h1 class="text-lg font-bold">Notifications</h1>
+        <div class="w-16"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-24">
+    <!-- Friend Requests -->
+    <div class="glass-card p-6 rounded-2xl border border-amber-900/20 mb-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold">📩 Friend Requests</h2>
+        <span id="requests-count"
+          class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-400 text-sm font-medium">0</span>
+      </div>
+      <div id="requests-list" class="space-y-3">
+        <div class="text-center py-8 text-stone-400">
+          <svg class="w-12 h-12 mx-auto mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+          <p>No friend requests</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Invites -->
+    <div class="glass-card p-6 rounded-2xl border border-amber-900/20 mb-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold">🎮 Game Invites</h2>
+        <span id="invites-count"
+          class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-400 text-sm font-medium">0</span>
+      </div>
+      <div id="invites-list" class="space-y-3">
+        <div class="text-center py-8 text-stone-400">
+          <svg class="w-12 h-12 mx-auto mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <p>No game invites</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tournament Updates -->
+    <div class="glass-card p-6 rounded-2xl border border-amber-900/20">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold">🏆 Tournament Updates</h2>
+        <span id="tournament-count"
+          class="px-3 py-1 rounded-full bg-purple-500/20 text-purple-400 text-sm font-medium">0</span>
+      </div>
+      <div id="tournament-list" class="space-y-3">
+        <div class="text-center py-8 text-stone-400">
+          <svg class="w-12 h-12 mx-auto mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+          </svg>
+          <p>No tournament updates</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Mobile Navigation -->
+  <nav
+    class="fixed bottom-0 left-0 right-0 md:hidden bg-neutral-900/95 backdrop-blur border-t border-amber-900/20 px-4 py-2 z-40">
+    <div class="flex items-center justify-around">
+      <a href="dashboard.html" class="flex flex-col items-center gap-1 p-2 text-stone-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="text-xs">Home</span>
+      </a>
+      <a href="friends.html" class="flex flex-col items-center gap-1 p-2 text-stone-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-xs">Friends</span>
+      </a>
+      <a href="play.html" class="flex flex-col items-center gap-1 p-2 text-stone-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-xs">Play</span>
+      </a>
+      <a href="notifications.html" class="flex flex-col items-center gap-1 p-2 text-amber-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+        </svg>
+        <span class="text-xs">Alerts</span>
+      </a>
+    </div>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
+    import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+    import {
+      getFirestore, doc, getDoc, getDocs, updateDoc, collection,
+      arrayUnion, arrayRemove, query, where, deleteDoc, addDoc, serverTimestamp, onSnapshot, enableNetwork
+    } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAFrF2ndPtEHeh1mDVAPASi2otz2jkk8lA",
+      authDomain: "naughtychess-238c9.firebaseapp.com",
+      projectId: "naughtychess-238c9",
+      storageBucket: "naughtychess-238c9.firebasestorage.app",
+      messagingSenderId: "327958104274",
+      appId: "1:327958104274:web:6ec059199bec9c0c2bc50b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Enable network for fastest sync
+    enableNetwork(db).catch(() => { });
+
+    let currentUser = null;
+    let userProfile = null;
+    let allUsers = [];
+    let pendingChallenges = [];
+    let challengesUnsub = null;
+    const CACHE_KEY = 'notificationsCache';
+    const CACHE_DURATION = 15000; // 15 seconds for notifications
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = 'login.html';
+        return;
+      }
+      currentUser = user;
+
+      // INSTANT: Load from cache first
+      loadFromCache();
+
+      // Then refresh
+      loadData();
+      listenToChallenges();
+    });
+
+    function loadFromCache() {
+      try {
+        const cached = sessionStorage.getItem(CACHE_KEY);
+        if (cached) {
+          const data = JSON.parse(cached);
+          if (Date.now() - data.timestamp < CACHE_DURATION) {
+            userProfile = data.userProfile;
+            allUsers = data.allUsers;
+            pendingChallenges = data.pendingChallenges;
+            renderAll();
+            return true;
+          }
+        }
+      } catch (e) { }
+      return false;
+    }
+
+    function saveToCache() {
+      try {
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+          userProfile, allUsers, pendingChallenges,
+          timestamp: Date.now()
+        }));
+      } catch (e) { }
+    }
+
+    function listenToChallenges() {
+      if (!currentUser) return;
+      challengesUnsub?.();
+      challengesUnsub = onSnapshot(
+        query(
+          collection(db, 'challenges'),
+          where('opponentId', '==', currentUser.uid),
+          where('status', '==', 'pending')
+        ),
+        snap => {
+          pendingChallenges = [];
+          snap.forEach(d => pendingChallenges.push({ id: d.id, ...d.data() }));
+          saveToCache();
+          renderAll();
+        }
+      );
+    }
+
+    async function loadData(options = {}) {
+      const { silent = false } = options;
+      try {
+        // Minimal loading: only fetch what we need
+        const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+
+        if (userDoc.exists()) {
+          userProfile = userDoc.data();
+        } else {
+          userProfile = { friends: [], friendRequests: [], sentRequests: [] };
+        }
+
+        const requestIds = Array.from(new Set(userProfile.friendRequests || []));
+        if (requestIds.length) {
+          const requestDocs = await Promise.all(requestIds.map(uid => getDoc(doc(db, 'users', uid))));
+          allUsers = requestDocs.filter(snap => snap.exists()).map(snap => ({ uid: snap.id, ...snap.data() }));
+        } else {
+          allUsers = [];
+        }
+
+        // Pending challenges are handled via realtime listener
+
+        saveToCache();
+        renderAll();
+      } catch (e) {
+        console.error('Load error:', e);
+      }
+    }
+
+    function renderAll() {
+      loadFriendRequests();
+      loadGameChallenges();
+    }
+
+    function loadFriendRequests() {
+      const requests = userProfile.friendRequests || [];
+      const list = document.getElementById('requests-list');
+      const count = document.getElementById('requests-count');
+
+      count.textContent = requests.length;
+
+      if (requests.length > 0) {
+        list.innerHTML = requests.map(uid => {
+          const user = allUsers.find(u => u.uid === uid);
+          if (!user) return '';
+
+          return `
+            <div class="flex items-center justify-between p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 grid place-items-center text-2xl font-bold">
+                  ${user.username.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <div class="font-semibold text-lg">${user.username}</div>
+                  <div class="text-sm text-stone-400">${user.rating || 500} rating • ${user.wins || 0}W / ${user.losses || 0}L</div>
+                  <div class="text-xs text-amber-400 mt-1">wants to be your friend</div>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="acceptRequest('${uid}')" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 font-semibold transition-colors">
+                  Accept
+                </button>
+                <button onclick="rejectRequest('${uid}')" class="px-5 py-2.5 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 font-semibold transition-colors">
+                  Decline
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        list.innerHTML = `
+          <div class="text-center py-8 text-stone-400">
+            <svg class="w-12 h-12 mx-auto mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            <p>No friend requests</p>
+          </div>
+        `;
+      }
+    }
+
+    function loadGameChallenges() {
+      const list = document.getElementById('invites-list');
+      const count = document.getElementById('invites-count');
+
+      count.textContent = pendingChallenges.length;
+
+      if (pendingChallenges.length > 0) {
+        list.innerHTML = pendingChallenges.map(challenge => {
+          const timeLabel = challenge.timeControl === 1 ? 'Bullet' :
+            challenge.timeControl <= 5 ? 'Blitz' :
+              challenge.timeControl <= 15 ? 'Rapid' : 'Classical';
+
+          return `
+            <div class="p-4 rounded-xl bg-amber-500/10 border border-cyan-500/20">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-4">
+                  <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 grid place-items-center text-2xl font-bold">
+                    ${challenge.challengerName.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <div class="font-semibold text-lg">${challenge.challengerName}</div>
+                    <div class="text-sm text-stone-400">${challenge.challengerRating || 500} rating</div>
+                    <div class="text-xs text-amber-400 mt-1">⚔️ Challenges you to a game!</div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Challenge Details -->
+              <div class="grid grid-cols-3 gap-2 mb-4">
+                <div class="p-2 rounded-lg bg-neutral-800/50 text-center">
+                  <div class="text-xs text-stone-400">Time</div>
+                  <div class="font-semibold">${challenge.timeControl} min</div>
+                  <div class="text-xs text-stone-500">${timeLabel}</div>
+                </div>
+                <div class="p-2 rounded-lg bg-neutral-800/50 text-center">
+                  <div class="text-xs text-stone-400">Your Color</div>
+                  <div class="font-semibold capitalize">${challenge.opponentColor}</div>
+                  <div class="w-5 h-5 mx-auto mt-1 rounded-full ${challenge.opponentColor === 'white' ? 'bg-white' : 'bg-neutral-800 border border-stone-600'}"></div>
+                </div>
+                <div class="p-2 rounded-lg bg-neutral-800/50 text-center">
+                  <div class="text-xs text-stone-400">Type</div>
+                  <div class="font-semibold">${challenge.rated ? 'Rated' : 'Casual'}</div>
+                  <div class="text-xs ${challenge.rated ? 'text-amber-400' : 'text-stone-500'}">${challenge.rated ? '±10 rating' : 'Just fun'}</div>
+                </div>
+              </div>
+              
+              <div class="flex gap-2">
+                <button onclick="acceptChallenge('${challenge.id}')" class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 font-semibold transition-colors">
+                  ✓ Accept
+                </button>
+                <button onclick="declineChallenge('${challenge.id}')" class="flex-1 py-3 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 font-semibold transition-colors">
+                  ✗ Decline
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        list.innerHTML = `
+          <div class="text-center py-8 text-stone-400">
+            <svg class="w-12 h-12 mx-auto mb-3 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            <p>No game invites</p>
+          </div>
+        `;
+      }
+    }
+
+    function removeRequestLocally(uid, addFriend = false) {
+      if (!userProfile) return;
+      const requests = userProfile.friendRequests || [];
+      userProfile.friendRequests = requests.filter(id => id !== uid);
+      userProfile.sentRequests = (userProfile.sentRequests || []).filter(id => id !== uid);
+      if (addFriend) {
+        const friends = new Set(userProfile.friends || []);
+        friends.add(uid);
+        userProfile.friends = Array.from(friends);
+      }
+      renderAll();
+      saveToCache();
+    }
+
+    function removeChallengeLocally(challengeId) {
+      pendingChallenges = pendingChallenges.filter(c => c.id !== challengeId);
+      renderAll();
+      saveToCache();
+    }
+
+    // Accept friend request
+    window.acceptRequest = async (fromUid) => {
+      removeRequestLocally(fromUid, true);
+      try {
+        await Promise.all([
+          updateDoc(doc(db, 'users', currentUser.uid), {
+            friends: arrayUnion(fromUid),
+            friendRequests: arrayRemove(fromUid)
+          }),
+          updateDoc(doc(db, 'users', fromUid), {
+            friends: arrayUnion(currentUser.uid),
+            sentRequests: arrayRemove(currentUser.uid)
+          })
+        ]);
+        saveToCache();
+      } catch (e) {
+        console.error(e);
+        showToast('Error', e.message, 'error');
+        loadData({ silent: true });
+      }
+    };
+
+    // Reject friend request
+    window.rejectRequest = async (fromUid) => {
+      removeRequestLocally(fromUid, false);
+      try {
+        await Promise.all([
+          updateDoc(doc(db, 'users', currentUser.uid), {
+            friendRequests: arrayRemove(fromUid)
+          }),
+          updateDoc(doc(db, 'users', fromUid), {
+            sentRequests: arrayRemove(currentUser.uid)
+          })
+        ]);
+        saveToCache();
+      } catch (e) {
+        console.error(e);
+        showToast('Error', e.message, 'error');
+        loadData({ silent: true });
+      }
+    };
+
+    // Accept game challenge
+    window.acceptChallenge = async (challengeId) => {
+      const challenge = pendingChallenges.find(c => c.id === challengeId);
+      if (!challenge) return;
+
+      // Initial board state - stored as JSON string
+      const INITIAL_BOARD = [
+        ['bR', 'bN', 'bB', 'bQ', 'bK', 'bB', 'bN', 'bR'],
+        ['bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP'],
+        ['', '', '', '', '', '', '', ''],
+        ['', '', '', '', '', '', '', ''],
+        ['', '', '', '', '', '', '', ''],
+        ['', '', '', '', '', '', '', ''],
+        ['wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP'],
+        ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR']
+      ];
+      const tc = challenge.timeControl || 10;
+      const baseTimeMs = tc * 60 * 1000;
+
+      try {
+        // Create game FIRST
+        const gameRef = await addDoc(collection(db, 'games'), {
+          players: [challenge.challengerId, challenge.opponentId],
+          whitePlayer: challenge.challengerColor === 'white' ? challenge.challengerId : challenge.opponentId,
+          blackPlayer: challenge.challengerColor === 'black' ? challenge.challengerId : challenge.opponentId,
+          timeControl: tc,
+          rated: challenge.rated,
+          status: 'active',
+          result: null,
+          winner: null,
+          moves: [],
+          moveHistory: [],
+          boardState: JSON.stringify(INITIAL_BOARD),
+          currentTurn: 'w',
+          lastMove: null,
+          whiteTimeMs: baseTimeMs,
+          blackTimeMs: baseTimeMs,
+          lastMoveAt: serverTimestamp(),
+          ratingChanges: {},
+          createdAt: serverTimestamp(),
+          startedAt: serverTimestamp()
+        });
+
+        // Update challenge with real game ID
+        await updateDoc(doc(db, 'challenges', challengeId), {
+          status: 'accepted',
+          gameId: gameRef.id,
+          acceptedAt: serverTimestamp()
+        });
+
+        // Now redirect with real game ID
+        window.location.href = `game.html?gameId=${gameRef.id}`;
+      } catch (e) {
+        console.error('Accept challenge failed:', e);
+        showToast('Error', 'Failed to create game: ' + e.message, 'error');
+      }
+    };
+
+    // Decline game challenge
+    window.declineChallenge = async (challengeId) => {
+      removeChallengeLocally(challengeId);
+      try {
+        await updateDoc(doc(db, 'challenges', challengeId), {
+          status: 'declined'
+        });
+        saveToCache();
+      } catch (e) {
+        console.error(e);
+        showToast('Error', e.message, 'error');
+        loadData({ silent: true });
+      }
+    };
+  </script>
+</body>
+
+</html>

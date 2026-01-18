@@ -1,0 +1,233 @@
+:root {
+  /* Marble Chess Theme - Obsidian, Cream & Gold */
+  --bg: #1a1a1a;
+  --bg-alt: #242424;
+  --bg-darker: #0f0f0f;
+  --card: rgba(45, 42, 40, 0.85);
+  --glass-border: rgba(212, 165, 116, 0.2);
+  --accent: #d4a574;
+  --accent-2: #e8a4a4;
+  --cream: #f5e6d3;
+  --cream-muted: #e8d5c4;
+  --marble-gray: #8a7f75;
+  --gold: #d4a574;
+  --gold-light: #e8c49a;
+  --rose: #e8a4a4;
+  --shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+  --transition-fast: 150ms ease;
+  --transition-slow: 350ms ease;
+}
+
+body {
+  background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(212, 165, 116, 0.15), transparent),
+    radial-gradient(circle at 20% 80%, rgba(232, 164, 164, 0.08), transparent 40%),
+    linear-gradient(180deg, #1a1a1a 0%, #0f0f0f 100%);
+  color: var(--cream);
+  font-family: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+}
+
+body.light {
+  background: linear-gradient(135deg, #f5e6d3 0%, #e8d5c4 100%);
+  color: #1a1a1a;
+}
+
+body.space {
+  background: radial-gradient(circle at 20% 20%, rgba(212, 165, 116, 0.1), transparent 35%),
+    radial-gradient(circle at 80% 0%, rgba(232, 164, 164, 0.08), transparent 30%),
+    #0f0f0f;
+  color: var(--cream);
+}
+
+.glass-card {
+  background: var(--card);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+.btn-glow {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, rgba(212, 165, 116, 0.25), rgba(232, 164, 164, 0.25));
+  opacity: 0;
+  transition: opacity var(--transition-slow);
+}
+
+.btn-glow:hover::after {
+  opacity: 1;
+}
+
+.orbit {
+  position: absolute;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.2);
+  animation: spin 18s linear infinite;
+  top: -60px;
+  right: -80px;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes float {
+  0% {
+    transform: translateY(0px);
+  }
+
+  50% {
+    transform: translateY(-8px);
+  }
+
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+.chess-board {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(40px, 1fr));
+  grid-template-rows: repeat(8, minmax(40px, 1fr));
+  gap: 2px;
+  aspect-ratio: 1 / 1;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  position: relative;
+}
+
+.square {
+  position: relative;
+  width: 100%;
+  padding-top: 100%;
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.square .piece {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  user-select: none;
+}
+
+.square img {
+  width: 88%;
+  height: 88%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.square.light {
+  background: #f8fafc;
+}
+
+.square.dark {
+  background: #0f172a;
+}
+
+.theme-wood .square.light {
+  background: #f7e7ce;
+}
+
+.theme-wood .square.dark {
+  background: #b58863;
+}
+
+.theme-classic .square.light {
+  background: #f0d9b5;
+}
+
+.theme-classic .square.dark {
+  background: #b58863;
+}
+
+.theme-neon .square.light {
+  background: #0f172a;
+}
+
+.theme-neon .square.dark {
+  background: #111827;
+  box-shadow: inset 0 0 0 1px rgba(34, 211, 238, 0.4);
+}
+
+.theme-space .square.light {
+  background: linear-gradient(135deg, #0b1220, #111827);
+}
+
+.theme-space .square.dark {
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+}
+
+.square.highlight {
+  box-shadow: inset 0 0 0 3px rgba(212, 165, 116, 0.8);
+}
+
+.square.last-move {
+  box-shadow: inset 0 0 0 3px rgba(248, 180, 0, 0.8);
+}
+
+.square.legal::after {
+  content: '';
+  position: absolute;
+  inset: 36%;
+  border-radius: 999px;
+  background: rgba(212, 165, 116, 0.6);
+  box-shadow: 0 0 0 6px rgba(212, 165, 116, 0.15);
+}
+
+.square.capture::after {
+  content: '';
+  position: absolute;
+  inset: 18%;
+  border-radius: 14px;
+  border: 3px solid rgba(248, 113, 113, 0.8);
+  box-shadow: 0 0 0 6px rgba(248, 113, 113, 0.2);
+}
+
+.timer {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.chat-bubble {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+
+.badge-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 768px) {
+  .chess-board {
+    grid-template-columns: repeat(8, minmax(28px, 1fr));
+    grid-template-rows: repeat(8, minmax(28px, 1fr));
+  }
+}

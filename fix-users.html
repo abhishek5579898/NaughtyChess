@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fix Users - NaughtyChess</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-900 text-white p-8">
+  <div class="max-w-2xl mx-auto">
+    <h1 class="text-3xl font-bold mb-6">🔧 Fix Users Database</h1>
+    
+    <div id="status" class="mb-6 p-4 rounded-lg bg-slate-800">
+      <p>Checking authentication...</p>
+    </div>
+    
+    <div id="actions" class="space-y-4 hidden">
+      <button id="create-profile-btn" class="w-full py-3 px-4 rounded-lg bg-cyan-500 hover:bg-cyan-600 font-semibold">
+        Create My Firestore Profile
+      </button>
+      
+      <button id="check-users-btn" class="w-full py-3 px-4 rounded-lg bg-purple-500 hover:bg-purple-600 font-semibold">
+        Check All Users in Database
+      </button>
+    </div>
+    
+    <div id="results" class="mt-6 p-4 rounded-lg bg-slate-800 hidden">
+      <h3 class="font-bold mb-2">Results:</h3>
+      <pre id="results-content" class="text-sm overflow-auto max-h-96 text-green-400"></pre>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
+    import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+    import { getFirestore, doc, setDoc, getDoc, getDocs, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAFrF2ndPtEHeh1mDVAPASi2otz2jkk8lA",
+      authDomain: "naughtychess-238c9.firebaseapp.com",
+      projectId: "naughtychess-238c9",
+      storageBucket: "naughtychess-238c9.firebasestorage.app",
+      messagingSenderId: "327958104274",
+      appId: "1:327958104274:web:6ec059199bec9c0c2bc50b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    
+    let currentUser = null;
+    
+    const statusDiv = document.getElementById('status');
+    const actionsDiv = document.getElementById('actions');
+    const resultsDiv = document.getElementById('results');
+    const resultsContent = document.getElementById('results-content');
+    
+    function log(msg) {
+      resultsDiv.classList.remove('hidden');
+      resultsContent.textContent += msg + '\n';
+      console.log(msg);
+    }
+    
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        currentUser = user;
+        statusDiv.innerHTML = `
+          <p class="text-green-400">✅ Logged in as: <strong>${user.email}</strong></p>
+          <p class="text-sm text-slate-400">UID: ${user.uid}</p>
+          <p class="text-sm text-slate-400">Display Name: ${user.displayName || 'Not set'}</p>
+        `;
+        actionsDiv.classList.remove('hidden');
+      } else {
+        statusDiv.innerHTML = `
+          <p class="text-red-400">❌ Not logged in</p>
+          <p class="text-sm">Please <a href="login.html" class="text-cyan-400 underline">login first</a></p>
+        `;
+      }
+    });
+    
+    document.getElementById('create-profile-btn').addEventListener('click', async () => {
+      if (!currentUser) return;
+      
+      resultsContent.textContent = '';
+      log('Creating Firestore profile...');
+      
+      const username = currentUser.displayName || currentUser.email.split('@')[0];
+      
+      try {
+        // Check if already exists
+        const existingDoc = await getDoc(doc(db, 'users', currentUser.uid));
+        if (existingDoc.exists()) {
+          log('Profile already exists!');
+          log(JSON.stringify(existingDoc.data(), null, 2));
+          return;
+        }
+        
+        // Create new profile
+        await setDoc(doc(db, 'users', currentUser.uid), {
+          uid: currentUser.uid,
+          email: currentUser.email,
+          username: username,
+          usernameLower: username.toLowerCase(),
+          rating: 500,
+          gamesPlayed: 0,
+          wins: 0,
+          losses: 0,
+          draws: 0,
+          streak: 0,
+          bestStreak: 0,
+          friends: [],
+          friendRequests: [],
+          sentRequests: [],
+          blocked: [],
+          tournamentsJoined: 0,
+          tournamentsWon: 0,
+          status: 'online',
+          memberSince: new Date().toISOString(),
+          createdAt: serverTimestamp(),
+          lastSeen: serverTimestamp()
+        });
+        
+        log('✅ Profile created successfully!');
+        
+        // Verify
+        const newDoc = await getDoc(doc(db, 'users', currentUser.uid));
+        log('Verification:');
+        log(JSON.stringify(newDoc.data(), null, 2));
+        
+      } catch (error) {
+        log('❌ Error: ' + error.message);
+        log('Error code: ' + error.code);
+        console.error(error);
+      }
+    });
+    
+    document.getElementById('check-users-btn').addEventListener('click', async () => {
+      resultsContent.textContent = '';
+      log('Fetching all users from Firestore...');
+      
+      try {
+        const querySnapshot = await getDocs(collection(db, 'users'));
+        log(`Found ${querySnapshot.size} users:\n`);
+        
+        querySnapshot.forEach((doc) => {
+          const data = doc.data();
+          log(`- ${data.username} (${data.email})`);
+          log(`  UID: ${doc.id}`);
+          log(`  Rating: ${data.rating}`);
+          log('');
+        });
+        
+        if (querySnapshot.size === 0) {
+          log('No users found in database!');
+          log('This could mean:');
+          log('1. No profiles have been created yet');
+          log('2. Firestore rules are blocking reads');
+        }
+        
+      } catch (error) {
+        log('❌ Error: ' + error.message);
+        log('Error code: ' + error.code);
+        console.error(error);
+      }
+    });
+  </script>
+</body>
+</html>

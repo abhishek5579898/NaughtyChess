@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings | NaughtyChess</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/custom.css">
+  <script src="js/toast.js"></script>
+</head>
+
+<body class="min-h-screen text-stone-100">
+  <!-- Navigation -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-neutral-950/70 border-b border-amber-900/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <a href="profile.html" class="flex items-center gap-2 text-stone-400 hover:text-amber-400 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Back</span>
+          </a>
+        </div>
+        <h1 class="text-lg font-bold">Settings</h1>
+        <div class="w-16"></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-2xl mx-auto px-4 sm:px-6 py-8">
+    <!-- Profile Settings -->
+    <div class="glass-card p-6 rounded-2xl border border-amber-900/20 mb-6">
+      <h2 class="text-xl font-bold mb-6">Profile Settings</h2>
+
+      <form id="profile-form" class="space-y-5">
+        <div>
+          <label class="block text-sm font-medium text-stone-300 mb-2">Username</label>
+          <input type="text" id="username"
+            class="w-full px-4 py-3 rounded-xl bg-neutral-800/80 border border-stone-700 focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20 outline-none transition-all"
+            placeholder="Your username">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-stone-300 mb-2">Email</label>
+          <input type="email" id="email" disabled
+            class="w-full px-4 py-3 rounded-xl bg-neutral-800/50 border border-stone-700 text-stone-400 cursor-not-allowed">
+          <p class="text-xs text-stone-400 mt-1">Email cannot be changed</p>
+        </div>
+
+        <div id="message" class="hidden p-3 rounded-xl text-sm"></div>
+
+        <button type="submit" id="save-btn"
+          class="w-full py-3 rounded-xl font-semibold bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 transition-all flex items-center justify-center gap-2">
+          <span>Save Changes</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Appearance -->
+    <div class="glass-card p-6 rounded-2xl border border-amber-900/20 mb-6">
+      <h2 class="text-xl font-bold mb-6">Game Settings</h2>
+
+      <div class="space-y-4">
+        <div class="flex items-center justify-between p-4 rounded-xl bg-neutral-800/50">
+          <div>
+            <div class="font-medium">Sound Effects</div>
+            <div class="text-sm text-stone-400">Play sounds during games</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="sound-toggle" class="sr-only peer" checked>
+            <div
+              class="w-11 h-6 bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500">
+            </div>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between p-4 rounded-xl bg-neutral-800/50">
+          <div>
+            <div class="font-medium">Move Highlights</div>
+            <div class="text-sm text-stone-400">Highlight possible moves</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="highlight-toggle" class="sr-only peer" checked>
+            <div
+              class="w-11 h-6 bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500">
+            </div>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between p-4 rounded-xl bg-neutral-800/50">
+          <div>
+            <div class="font-medium">Auto Flip Board</div>
+            <div class="text-sm text-stone-400">Rotate board when playing black</div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="flip-toggle" class="sr-only peer">
+            <div
+              class="w-11 h-6 bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500">
+            </div>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Board Theme -->
+    <div class="glass-card p-6 rounded-2xl border border-amber-900/20 mb-6">
+      <h2 class="text-xl font-bold mb-4">Board Theme</h2>
+      <p class="text-sm text-stone-400 mb-6">Choose your preferred chess board style</p>
+
+      <div id="theme-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+        <!-- Classic -->
+        <button data-theme="classic"
+          class="theme-option group p-3 rounded-xl border-2 border-transparent hover:border-amber-500/50 bg-neutral-800/50 transition-all">
+          <div class="aspect-square rounded-lg overflow-hidden mb-2 grid grid-cols-4 grid-rows-4">
+            <div class="bg-[#f5f5f5]"></div>
+            <div class="bg-[#4a4a4a]"></div>
+            <div class="bg-[#f5f5f5]"></div>
+            <div class="bg-[#4a4a4a]"></div>
+            <div class="bg-[#4a4a4a]"></div>
+            <div class="bg-[#f5f5f5]"></div>
+            <div class="bg-[#4a4a4a]"></div>
+            <div class="bg-[#f5f5f5]"></div>
+            <div class="bg-[#f5f5f5]"></div>
+            <div class="bg-[#4a4a4a]"></div>
+            <div class="bg-[#f5f5f5]"></div>
+            <div class="bg-[#4a4a4a]"></div>
+            <div class="bg-[#4a4a4a]"></div>
+            <div class="bg-[#f5f5f5]"></div>
+            <div class="bg-[#4a4a4a]"></div>
+            <div class="bg-[#f5f5f5]"></div>
+          </div>
+          <div class="text-sm font-medium text-center">Classic</div>
+        </button>
+
+        <!-- Wood -->
+        <button data-theme="wood"
+          class="theme-option group p-3 rounded-xl border-2 border-transparent hover:border-amber-500/50 bg-neutral-800/50 transition-all">
+          <div class="aspect-square rounded-lg overflow-hidden mb-2 grid grid-cols-4 grid-rows-4">
+            <div class="bg-[#f0d9b5]"></div>
+            <div class="bg-[#b58863]"></div>
+            <div class="bg-[#f0d9b5]"></div>
+            <div class="bg-[#b58863]"></div>
+            <div class="bg-[#b58863]"></div>
+            <div class="bg-[#f0d9b5]"></div>
+            <div class="bg-[#b58863]"></div>
+            <div class="bg-[#f0d9b5]"></div>
+            <div class="bg-[#f0d9b5]"></div>
+            <div class="bg-[#b58863]"></div>
+            <div class="bg-[#f0d9b5]"></div>
+            <div class="bg-[#b58863]"></div>
+            <div class="bg-[#b58863]"></div>
+            <div class="bg-[#f0d9b5]"></div>
+            <div class="bg-[#b58863]"></div>
+            <div class="bg-[#f0d9b5]"></div>
+          </div>
+          <div class="text-sm font-medium text-center">Wooden</div>
+        </button>
+
+        <!-- Blue -->
+        <button data-theme="blue"
+          class="theme-option group p-3 rounded-xl border-2 border-transparent hover:border-amber-500/50 bg-neutral-800/50 transition-all">
+          <div class="aspect-square rounded-lg overflow-hidden mb-2 grid grid-cols-4 grid-rows-4">
+            <div class="bg-[#dee3e6]"></div>
+            <div class="bg-[#5b8ab5]"></div>
+            <div class="bg-[#dee3e6]"></div>
+            <div class="bg-[#5b8ab5]"></div>
+            <div class="bg-[#5b8ab5]"></div>
+            <div class="bg-[#dee3e6]"></div>
+            <div class="bg-[#5b8ab5]"></div>
+            <div class="bg-[#dee3e6]"></div>
+            <div class="bg-[#dee3e6]"></div>
+            <div class="bg-[#5b8ab5]"></div>
+            <div class="bg-[#dee3e6]"></div>
+            <div class="bg-[#5b8ab5]"></div>
+            <div class="bg-[#5b8ab5]"></div>
+            <div class="bg-[#dee3e6]"></div>
+            <div class="bg-[#5b8ab5]"></div>
+            <div class="bg-[#dee3e6]"></div>
+          </div>
+          <div class="text-sm font-medium text-center">Ocean Blue</div>
+        </button>
+
+        <!-- Green -->
+        <button data-theme="green"
+          class="theme-option group p-3 rounded-xl border-2 border-transparent hover:border-amber-500/50 bg-neutral-800/50 transition-all">
+          <div class="aspect-square rounded-lg overflow-hidden mb-2 grid grid-cols-4 grid-rows-4">
+            <div class="bg-[#eeeed2]"></div>
+            <div class="bg-[#769656]"></div>
+            <div class="bg-[#eeeed2]"></div>
+            <div class="bg-[#769656]"></div>
+            <div class="bg-[#769656]"></div>
+            <div class="bg-[#eeeed2]"></div>
+            <div class="bg-[#769656]"></div>
+            <div class="bg-[#eeeed2]"></div>
+            <div class="bg-[#eeeed2]"></div>
+            <div class="bg-[#769656]"></div>
+            <div class="bg-[#eeeed2]"></div>
+            <div class="bg-[#769656]"></div>
+            <div class="bg-[#769656]"></div>
+            <div class="bg-[#eeeed2]"></div>
+            <div class="bg-[#769656]"></div>
+            <div class="bg-[#eeeed2]"></div>
+          </div>
+          <div class="text-sm font-medium text-center">Forest Green</div>
+        </button>
+
+        <!-- Purple -->
+        <button data-theme="purple"
+          class="theme-option group p-3 rounded-xl border-2 border-transparent hover:border-amber-500/50 bg-neutral-800/50 transition-all">
+          <div class="aspect-square rounded-lg overflow-hidden mb-2 grid grid-cols-4 grid-rows-4">
+            <div class="bg-[#e8e0f0]"></div>
+            <div class="bg-[#8b5fa8]"></div>
+            <div class="bg-[#e8e0f0]"></div>
+            <div class="bg-[#8b5fa8]"></div>
+            <div class="bg-[#8b5fa8]"></div>
+            <div class="bg-[#e8e0f0]"></div>
+            <div class="bg-[#8b5fa8]"></div>
+            <div class="bg-[#e8e0f0]"></div>
+            <div class="bg-[#e8e0f0]"></div>
+            <div class="bg-[#8b5fa8]"></div>
+            <div class="bg-[#e8e0f0]"></div>
+            <div class="bg-[#8b5fa8]"></div>
+            <div class="bg-[#8b5fa8]"></div>
+            <div class="bg-[#e8e0f0]"></div>
+            <div class="bg-[#8b5fa8]"></div>
+            <div class="bg-[#e8e0f0]"></div>
+          </div>
+          <div class="text-sm font-medium text-center">Royal Purple</div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="glass-card p-6 rounded-2xl border border-red-500/20 bg-red-500/5">
+      <h2 class="text-xl font-bold mb-4 text-red-400">Danger Zone</h2>
+      <p class="text-stone-400 mb-4">These actions cannot be undone.</p>
+
+      <div class="space-y-3">
+        <button id="reset-stats-btn"
+          class="w-full py-3 rounded-xl font-semibold bg-red-500/20 text-red-400 hover:bg-red-500/30 transition-all">
+          Reset Stats
+        </button>
+        <button id="logout-btn"
+          class="w-full py-3 rounded-xl font-semibold border border-red-500/30 text-red-400 hover:bg-red-500/10 transition-all">
+          Logout
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { onAuthChange, getUserProfile, updateUserProfile, logoutUser } from './js/firebase-config.js';
+
+    let currentUser = null;
+    let userProfile = null;
+
+    onAuthChange(async (user) => {
+      if (!user) {
+        window.location.href = 'login.html';
+        return;
+      }
+      currentUser = user;
+      await loadSettings();
+    });
+
+    async function loadSettings() {
+      const result = await getUserProfile(currentUser.uid);
+      if (result.success) {
+        userProfile = result.data;
+        document.getElementById('username').value = userProfile.username || '';
+        document.getElementById('email').value = userProfile.email || '';
+
+        // Load game settings from localStorage
+        const settings = JSON.parse(localStorage.getItem('gameSettings') || '{}');
+        document.getElementById('sound-toggle').checked = settings.sound !== false;
+        document.getElementById('highlight-toggle').checked = settings.highlights !== false;
+        document.getElementById('flip-toggle').checked = settings.autoFlip === true;
+
+        // Load board theme from user profile or localStorage
+        const savedTheme = userProfile.boardTheme || localStorage.getItem('nc_board_theme') || 'wood';
+        localStorage.setItem('nc_board_theme', savedTheme); // Sync to localStorage
+        updateThemeSelection(savedTheme);
+      }
+    }
+
+    function updateThemeSelection(theme) {
+      document.querySelectorAll('.theme-option').forEach(btn => {
+        if (btn.dataset.theme === theme) {
+          btn.classList.add('border-cyan-500', 'ring-2', 'ring-cyan-500/30');
+        } else {
+          btn.classList.remove('border-cyan-500', 'ring-2', 'ring-cyan-500/30');
+        }
+      });
+    }
+
+    // Theme selection
+    document.querySelectorAll('.theme-option').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const theme = btn.dataset.theme;
+        localStorage.setItem('nc_board_theme', theme);
+        updateThemeSelection(theme);
+
+        // Save to database
+        if (currentUser) {
+          await updateUserProfile(currentUser.uid, { boardTheme: theme });
+        }
+      });
+    });
+
+    // Save profile
+    document.getElementById('profile-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('save-btn');
+      const message = document.getElementById('message');
+
+      btn.disabled = true;
+      btn.innerHTML = '<svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg> Saving...';
+
+      const username = document.getElementById('username').value.trim();
+
+      if (!username) {
+        message.textContent = 'Username is required';
+        message.className = 'p-3 rounded-xl text-sm bg-red-500/20 text-red-400';
+        message.classList.remove('hidden');
+        btn.disabled = false;
+        btn.innerHTML = 'Save Changes';
+        return;
+      }
+
+      const result = await updateUserProfile(currentUser.uid, { username });
+
+      if (result.success) {
+        message.textContent = 'Profile updated successfully!';
+        message.className = 'p-3 rounded-xl text-sm bg-emerald-500/20 text-emerald-400';
+      } else {
+        message.textContent = result.error || 'Failed to update profile';
+        message.className = 'p-3 rounded-xl text-sm bg-red-500/20 text-red-400';
+      }
+
+      message.classList.remove('hidden');
+      btn.disabled = false;
+      btn.innerHTML = 'Save Changes';
+    });
+
+    // Save game settings
+    ['sound-toggle', 'highlight-toggle', 'flip-toggle'].forEach(id => {
+      document.getElementById(id).addEventListener('change', () => {
+        const settings = {
+          sound: document.getElementById('sound-toggle').checked,
+          highlights: document.getElementById('highlight-toggle').checked,
+          autoFlip: document.getElementById('flip-toggle').checked
+        };
+        localStorage.setItem('gameSettings', JSON.stringify(settings));
+      });
+    });
+
+    // Reset stats
+    document.getElementById('reset-stats-btn').addEventListener('click', async () => {
+      const confirmed = await showConfirmModal('Reset Stats', 'Are you sure you want to reset all your stats? This cannot be undone!', 'Reset', 'Cancel');
+      if (confirmed) {
+        const result = await updateUserProfile(currentUser.uid, {
+          rating: 500,
+          wins: 0,
+          losses: 0,
+          draws: 0,
+          streak: 0,
+          bestStreak: 0,
+          gamesPlayed: 0
+        });
+
+        if (result.success) {
+          showToast('Success', 'Stats reset successfully!', 'success');
+          setTimeout(() => window.location.reload(), 1000);
+        } else {
+          showToast('Error', 'Failed to reset stats: ' + result.error, 'error');
+        }
+      }
+    });
+
+    // Logout
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      const confirmed = await showConfirmModal('Logout', 'Are you sure you want to logout?', 'Logout', 'Cancel');
+      if (confirmed) {
+        try {
+          await logoutUser();
+        } catch (e) {
+          console.error('Logout error:', e);
+        }
+        // Clear all cached data as backup
+        localStorage.removeItem('nc_auth_cache');
+        sessionStorage.clear();
+        window.location.href = 'index.html';
+      }
+    });
+  </script>
+</body>
+
+</html>

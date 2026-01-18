@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Friends | NaughtyChess</title>
+  <!-- Preconnect for faster loading -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://www.gstatic.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="css/custom.css">
+  <script src="js/toast.js"></script>
+</head>
+
+<body class="min-h-screen text-stone-100">
+  <!-- Challenge Modal -->
+  <div id="challenge-modal"
+    class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-neutral-900 rounded-2xl border border-stone-700 w-full max-w-md p-6">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="text-xl font-bold">⚔️ Challenge Friend</h3>
+        <button onclick="closeChallengeModal()"
+          class="p-2 rounded-lg hover:bg-neutral-800 text-stone-400 hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Opponent Info -->
+      <div id="challenge-opponent"
+        class="flex items-center gap-4 p-4 rounded-xl bg-neutral-800/50 border border-stone-700 mb-6">
+        <div
+          class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 grid place-items-center text-2xl font-bold"
+          id="opponent-avatar">?</div>
+        <div>
+          <div class="font-semibold text-lg" id="opponent-name">Loading...</div>
+          <div class="text-sm text-stone-400" id="opponent-stats">-- rating</div>
+        </div>
+      </div>
+
+      <!-- Time Control -->
+      <div class="mb-5">
+        <label class="block text-sm font-medium text-stone-300 mb-3">⏱️ Time Control</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="selectTime('1')" data-time="1"
+            class="time-btn p-3 rounded-xl bg-neutral-800 border-2 border-stone-700 hover:border-amber-500/50 transition-all text-center">
+            <div class="text-lg font-bold">1</div>
+            <div class="text-xs text-stone-400">Bullet</div>
+          </button>
+          <button type="button" onclick="selectTime('3')" data-time="3"
+            class="time-btn p-3 rounded-xl bg-neutral-800 border-2 border-stone-700 hover:border-amber-500/50 transition-all text-center">
+            <div class="text-lg font-bold">3</div>
+            <div class="text-xs text-stone-400">Blitz</div>
+          </button>
+          <button type="button" onclick="selectTime('5')" data-time="5"
+            class="time-btn p-3 rounded-xl bg-neutral-800 border-2 border-cyan-500 text-amber-400 text-center">
+            <div class="text-lg font-bold">5</div>
+            <div class="text-xs text-stone-400">Blitz</div>
+          </button>
+          <button type="button" onclick="selectTime('10')" data-time="10"
+            class="time-btn p-3 rounded-xl bg-neutral-800 border-2 border-stone-700 hover:border-amber-500/50 transition-all text-center">
+            <div class="text-lg font-bold">10</div>
+            <div class="text-xs text-stone-400">Rapid</div>
+          </button>
+          <button type="button" onclick="selectTime('15')" data-time="15"
+            class="time-btn p-3 rounded-xl bg-neutral-800 border-2 border-stone-700 hover:border-amber-500/50 transition-all text-center">
+            <div class="text-lg font-bold">15</div>
+            <div class="text-xs text-stone-400">Rapid</div>
+          </button>
+          <button type="button" onclick="selectTime('30')" data-time="30"
+            class="time-btn p-3 rounded-xl bg-neutral-800 border-2 border-stone-700 hover:border-amber-500/50 transition-all text-center">
+            <div class="text-lg font-bold">30</div>
+            <div class="text-xs text-stone-400">Classical</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Color Selection -->
+      <div class="mb-5">
+        <label class="block text-sm font-medium text-stone-300 mb-3">♟️ Play As</label>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="selectColor('white')" data-color="white"
+            class="color-btn p-3 rounded-xl bg-neutral-800 border-2 border-stone-700 hover:border-amber-500/50 transition-all text-center">
+            <div class="w-8 h-8 mx-auto mb-1 rounded-full bg-white border-2 border-stone-400"></div>
+            <div class="text-xs">White</div>
+          </button>
+          <button type="button" onclick="selectColor('random')" data-color="random"
+            class="color-btn p-3 rounded-xl bg-neutral-800 border-2 border-cyan-500 text-amber-400 text-center">
+            <div
+              class="w-8 h-8 mx-auto mb-1 rounded-full bg-gradient-to-r from-white to-slate-800 border-2 border-stone-400">
+            </div>
+            <div class="text-xs">Random</div>
+          </button>
+          <button type="button" onclick="selectColor('black')" data-color="black"
+            class="color-btn p-3 rounded-xl bg-neutral-800 border-2 border-stone-700 hover:border-amber-500/50 transition-all text-center">
+            <div class="w-8 h-8 mx-auto mb-1 rounded-full bg-neutral-800 border-2 border-stone-400"></div>
+            <div class="text-xs">Black</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Rated/Unrated -->
+      <div class="mb-6">
+        <label class="block text-sm font-medium text-stone-300 mb-3">📊 Game Type</label>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" onclick="selectRated(true)" data-rated="true"
+            class="rated-btn p-4 rounded-xl bg-neutral-800 border-2 border-cyan-500 text-amber-400 text-center">
+            <div class="text-lg font-bold mb-1">Rated</div>
+            <div class="text-xs text-stone-400">Affects rating (+/-10)</div>
+          </button>
+          <button type="button" onclick="selectRated(false)" data-rated="false"
+            class="rated-btn p-4 rounded-xl bg-neutral-800 border-2 border-stone-700 hover:border-amber-500/50 transition-all text-center">
+            <div class="text-lg font-bold mb-1">Casual</div>
+            <div class="text-xs text-stone-400">Just for fun</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Send Challenge Button -->
+      <button onclick="sendChallenge()"
+        class="w-full py-4 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 font-bold text-lg transition-all">
+        Send Challenge ⚔️
+      </button>
+
+      <p class="text-center text-xs text-stone-500 mt-4">Your friend will receive a notification to accept or decline
+      </p>
+    </div>
+  </div>
+
+  <!-- Toasts + Incoming Challenge Pop -->
+  <div id="toast-stack" class="fixed top-4 right-4 z-[60] space-y-2 w-full max-w-sm pointer-events-none"></div>
+
+  <div id="incoming-challenge"
+    class="hidden fixed inset-0 z-[55] bg-neutral-950/80 backdrop-blur flex items-center justify-center p-4">
+    <div
+      class="w-full max-w-lg rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-slate-900 to-slate-950 shadow-2xl">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-amber-900/20">
+        <div>
+          <p class="text-xs uppercase tracking-[0.2em] text-amber-400">Game Invite</p>
+          <h3 class="text-xl font-bold" id="incoming-title">Incoming Challenge</h3>
+        </div>
+        <button aria-label="Dismiss" onclick="window.hideIncomingChallenge()"
+          class="p-2 rounded-xl hover:bg-white/5 text-stone-400 hover:text-white transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="px-5 py-4 grid gap-4">
+        <div class="flex items-center gap-4">
+          <div id="incoming-avatar"
+            class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 grid place-items-center text-2xl font-bold">
+            ?</div>
+          <div>
+            <p class="text-sm text-stone-400">From</p>
+            <p class="text-lg font-semibold" id="incoming-name">Loading...</p>
+            <p class="text-xs text-stone-500" id="incoming-rating">Rating: --</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3 text-sm">
+          <div class="p-3 rounded-xl bg-neutral-800/60 border border-amber-900/20 text-center">
+            <p class="text-stone-400 text-xs">Time</p>
+            <p class="font-semibold" id="incoming-time">--</p>
+            <p class="text-xs text-stone-500" id="incoming-time-label"></p>
+          </div>
+          <div class="p-3 rounded-xl bg-neutral-800/60 border border-amber-900/20 text-center">
+            <p class="text-stone-400 text-xs">Your Color</p>
+            <p class="font-semibold capitalize" id="incoming-color">--</p>
+            <div id="incoming-color-dot" class="w-6 h-6 mx-auto mt-1 rounded-full border border-stone-500"></div>
+          </div>
+          <div class="p-3 rounded-xl bg-neutral-800/60 border border-amber-900/20 text-center">
+            <p class="text-stone-400 text-xs">Type</p>
+            <p class="font-semibold" id="incoming-type">--</p>
+            <p class="text-xs" id="incoming-type-note"></p>
+          </div>
+        </div>
+      </div>
+      <div class="px-5 pb-5 pt-1 grid grid-cols-2 gap-3">
+        <button onclick="window.declineIncomingChallenge()"
+          class="py-3 rounded-xl border border-red-500/30 text-red-300 hover:bg-red-500/10 font-semibold transition-all">Decline</button>
+        <button onclick="window.acceptIncomingChallenge()"
+          class="py-3 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 font-semibold transition-all">Accept
+          & Play</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-neutral-950/70 border-b border-amber-900/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <a href="dashboard.html"
+            class="flex items-center gap-2 text-stone-400 hover:text-amber-400 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span>Back</span>
+          </a>
+        </div>
+        <h1 class="text-lg font-bold">Friends</h1>
+        <a href="notifications.html"
+          class="relative p-2 rounded-xl text-stone-400 hover:text-amber-400 hover:bg-amber-500/10 transition-all">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span id="notif-badge"
+            class="hidden absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-xs font-bold grid place-items-center">0</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-24">
+    <!-- Search Friends -->
+    <div class="glass-card p-6 rounded-2xl border border-amber-900/20 mb-6">
+      <h2 class="text-xl font-bold mb-4">🔍 Find Friends</h2>
+      <form id="search-form" class="flex gap-3">
+        <input type="text" id="search-input" placeholder="Search by username..."
+          class="flex-1 px-4 py-3 rounded-xl bg-neutral-800/80 border border-stone-700 focus:border-amber-500 outline-none">
+        <button type="submit"
+          class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 font-semibold transition-colors">
+          Search
+        </button>
+      </form>
+
+      <!-- Search Results -->
+      <div id="search-results" class="mt-4 hidden">
+        <h3 class="text-sm font-medium text-stone-400 mb-3">Search Results</h3>
+        <div id="search-list" class="space-y-2"></div>
+      </div>
+    </div>
+
+    <!-- Friend Requests -->
+    <div id="requests-section" class="glass-card p-6 rounded-2xl border border-amber-900/20 mb-6 hidden">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold">📩 Friend Requests</h2>
+        <span id="requests-count"
+          class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-400 text-sm font-medium">0</span>
+      </div>
+      <div id="requests-list" class="space-y-3"></div>
+    </div>
+
+    <!-- Sent Requests -->
+    <div id="sent-section" class="glass-card p-6 rounded-2xl border border-amber-900/20 mb-6 hidden">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold">📤 Sent Requests</h2>
+        <span id="sent-count"
+          class="px-3 py-1 rounded-full bg-purple-500/20 text-purple-400 text-sm font-medium">0</span>
+      </div>
+      <div id="sent-list" class="space-y-3"></div>
+    </div>
+
+    <!-- My Friends -->
+    <div class="glass-card p-6 rounded-2xl border border-amber-900/20">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-bold">👥 My Friends</h2>
+        <span id="friends-count"
+          class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-400 text-sm font-medium">0</span>
+      </div>
+      <div id="friends-list" class="space-y-3">
+        <div class="text-center py-8 text-stone-400">
+          <svg class="w-16 h-16 mx-auto mb-4 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <p class="text-lg mb-2">No friends yet</p>
+          <p class="text-sm">Search for users above to add friends!</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Mobile Navigation -->
+  <nav
+    class="fixed bottom-0 left-0 right-0 md:hidden bg-neutral-900/95 backdrop-blur border-t border-amber-900/20 px-4 py-2 z-40">
+    <div class="flex items-center justify-around">
+      <a href="dashboard.html" class="flex flex-col items-center gap-1 p-2 text-stone-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        <span class="text-xs">Home</span>
+      </a>
+      <a href="friends.html" class="flex flex-col items-center gap-1 p-2 text-amber-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-xs">Friends</span>
+      </a>
+      <a href="play.html" class="flex flex-col items-center gap-1 p-2 text-stone-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        <span class="text-xs">Play</span>
+      </a>
+      <a href="notifications.html" class="flex flex-col items-center gap-1 p-2 text-stone-400">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+        </svg>
+        <span class="text-xs">Alerts</span>
+      </a>
+    </div>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
+    import { getAuth, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js';
+    import {
+      getFirestore, doc, getDoc, getDocs, updateDoc, collection,
+      arrayUnion, arrayRemove, serverTimestamp, addDoc, onSnapshot, query, where, enableNetwork
+    } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAFrF2ndPtEHeh1mDVAPASi2otz2jkk8lA",
+      authDomain: "naughtychess-238c9.firebaseapp.com",
+      projectId: "naughtychess-238c9",
+      storageBucket: "naughtychess-238c9.firebasestorage.app",
+      messagingSenderId: "327958104274",
+      appId: "1:327958104274:web:6ec059199bec9c0c2bc50b"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Enable network for fastest sync
+    enableNetwork(db).catch(() => { });
+
+    let currentUser = null;
+    let userProfile = null;
+    let allUsers = [];
+    let usersCache = null;
+    let cacheTime = 0;
+    const CACHE_DURATION = 60000; // 1 minute cache
+
+    // Challenge settings
+    let challengeSettings = {
+      opponentUid: null,
+      timeControl: '5',
+      color: 'random',
+      rated: true
+    };
+
+    // Realtime challenge state
+    let incomingChallenges = [];
+    let incomingUnsub = null;
+    let outgoingUnsub = null;
+    let activeIncoming = null;
+    const seenIncomingIds = new Set();
+    const seenOutgoingStatus = new Map(); // Track status we've already processed: challengeId -> status
+
+    // FAST: Try to load from cache first, show UI immediately
+    // Check auth cache instantly
+    const cachedAuth = (() => {
+      try {
+        const c = localStorage.getItem('nc_auth_cache');
+        if (c) {
+          const d = JSON.parse(c);
+          if (Date.now() - d.ts < 86400000) return d;
+        }
+      } catch (e) { }
+      return null;
+    })();
+
+    if (cachedAuth) {
+      currentUser = { uid: cachedAuth.uid, email: cachedAuth.email };
+      loadFromCache();
+      startChallengeRealtime();
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = 'login.html';
+        return;
+      }
+      currentUser = user;
+
+      // Cache auth for instant check on next page load
+      localStorage.setItem('nc_auth_cache', JSON.stringify({
+        uid: user.uid, email: user.email, displayName: user.displayName, ts: Date.now()
+      }));
+
+      // Try to load cached data FIRST for instant display
+      loadFromCache();
+      startChallengeRealtime();
+
+      // Then fetch fresh data in background
+      loadData();
+    });
+
+    function loadFromCache() {
+      try {
+        const cached = sessionStorage.getItem('friendsPageData');
+        if (cached) {
+          const data = JSON.parse(cached);
+          if (Date.now() - data.timestamp < CACHE_DURATION) {
+            userProfile = data.userProfile;
+            allUsers = data.allUsers;
+            renderAll();
+          }
+        }
+      } catch (e) { }
+    }
+
+    function saveToCache() {
+      try {
+        sessionStorage.setItem('friendsPageData', JSON.stringify({
+          userProfile,
+          allUsers,
+          timestamp: Date.now()
+        }));
+      } catch (e) { }
+    }
+
+    function timeLabel(minutes) {
+      const m = Number(minutes) || 0;
+      if (m <= 1) return 'Bullet';
+      if (m <= 5) return 'Blitz';
+      if (m <= 15) return 'Rapid';
+      return 'Classical';
+    }
+
+    function showToast(title, message, type = 'info') {
+      const stack = document.getElementById('toast-stack');
+      if (!stack) return;
+      const palette = {
+        success: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-50',
+        error: 'border-red-500/40 bg-red-500/10 text-red-50',
+        info: 'border-cyan-500/40 bg-amber-500/10 text-amber-50'
+      };
+      const card = document.createElement('div');
+      card.className = `pointer-events-auto rounded-xl border px-4 py-3 shadow-2xl backdrop-blur transition-all duration-200 translate-x-0 opacity-100 ${palette[type] || palette.info}`;
+      card.innerHTML = `<div class="font-semibold">${title}</div><p class="text-sm text-stone-200/80">${message}</p>`;
+      stack.appendChild(card);
+      setTimeout(() => {
+        card.classList.add('opacity-0', 'translate-x-2');
+        setTimeout(() => card.remove(), 180);
+      }, 3200);
+    }
+
+    function renderIncomingModal() {
+      if (!incomingChallenges.length) {
+        window.hideIncomingChallenge();
+        return;
+      }
+
+      const challenge = incomingChallenges[0];
+      activeIncoming = challenge;
+
+      document.getElementById('incoming-title').textContent = 'Incoming Challenge';
+      document.getElementById('incoming-name').textContent = challenge.challengerName || 'Opponent';
+      document.getElementById('incoming-avatar').textContent = (challenge.challengerName || '?').charAt(0).toUpperCase();
+      document.getElementById('incoming-rating').textContent = `Rating: ${challenge.challengerRating || 500}`;
+      document.getElementById('incoming-time').textContent = `${challenge.timeControl} min`;
+      document.getElementById('incoming-time-label').textContent = timeLabel(challenge.timeControl);
+      document.getElementById('incoming-color').textContent = challenge.opponentColor || 'random';
+      document.getElementById('incoming-type').textContent = challenge.rated ? 'Rated' : 'Casual';
+      document.getElementById('incoming-type-note').textContent = challenge.rated ? '±10 rating' : 'Just for fun';
+
+      const colorDot = document.getElementById('incoming-color-dot');
+      colorDot.className = `w-6 h-6 mx-auto mt-1 rounded-full border ${challenge.opponentColor === 'white' ? 'bg-white border-stone-300' : 'bg-neutral-800 border-stone-600'}`;
+
+      document.getElementById('incoming-challenge').classList.remove('hidden');
+    }
+
+    window.hideIncomingChallenge = () => {
+      activeIncoming = null;
+      document.getElementById('incoming-challenge')?.classList.add('hidden');
+    };
+
+    async function startChallengeRealtime() {
+      if (!currentUser) return;
+
+      incomingUnsub?.();
+      outgoingUnsub?.();
+
+      incomingUnsub = onSnapshot(
+        query(collection(db, 'challenges'), where('opponentId', '==', currentUser.uid), where('status', '==', 'pending')),
+        snapshot => {
+          incomingChallenges = snapshot.docs
+            .map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+
+          snapshot.docChanges().forEach(change => {
+            if (change.type === 'added' && !seenIncomingIds.has(change.doc.id)) {
+              seenIncomingIds.add(change.doc.id);
+              const data = change.doc.data();
+              showToast('New challenge', `${data.challengerName || 'Friend'} challenged you to play`, 'info');
+            }
+          });
+
+          renderIncomingModal();
+        }
+      );
+
+      outgoingUnsub = onSnapshot(
+        query(collection(db, 'challenges'), where('challengerId', '==', currentUser.uid)),
+        snapshot => {
+          snapshot.docChanges().forEach(change => {
+            const docId = change.doc.id;
+            const data = change.doc.data();
+            const prevStatus = seenOutgoingStatus.get(docId);
+
+            // Only show toast if this is a NEW status change (not initial load)
+            if (change.type === 'modified' || (change.type === 'added' && prevStatus === undefined)) {
+              // For 'added' on initial load, just record the status without showing toast
+              if (change.type === 'added') {
+                seenOutgoingStatus.set(docId, data.status);
+                return; // Don't show toast for existing data on page load
+              }
+
+              // For 'modified', only show toast if status actually changed
+              if (prevStatus !== data.status) {
+                seenOutgoingStatus.set(docId, data.status);
+
+                if (data.status === 'accepted' && data.gameId) {
+                  const opponent = allUsers.find(u => u.uid === data.opponentId);
+                  const name = opponent?.username || 'Opponent';
+                  showToast('Challenge accepted', `${name} is ready. Launching game...`, 'success');
+                }
+                if (data.status === 'declined') {
+                  showToast('Challenge declined', 'Your friend declined the invite.', 'error');
+                }
+              }
+            }
+          });
+        }
+      );
+    }
+
+    window.acceptIncomingChallenge = async () => {
+      if (!activeIncoming) return;
+      const challenge = activeIncoming;
+
+      // Hide modal immediately
+      window.hideIncomingChallenge();
+
+      // Initial board state - stored as JSON string (Firestore doesn't support nested arrays)
+      const INITIAL_BOARD = [
+        ['bR', 'bN', 'bB', 'bQ', 'bK', 'bB', 'bN', 'bR'],
+        ['bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP', 'bP'],
+        ['', '', '', '', '', '', '', ''],
+        ['', '', '', '', '', '', '', ''],
+        ['', '', '', '', '', '', '', ''],
+        ['', '', '', '', '', '', '', ''],
+        ['wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP', 'wP'],
+        ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR']
+      ];
+      const tc = challenge.timeControl || 10;
+      const baseTimeMs = tc * 60 * 1000;
+
+      try {
+        // Create game doc FIRST
+        const gameRef = await addDoc(collection(db, 'games'), {
+          players: [challenge.challengerId, challenge.opponentId],
+          whitePlayer: challenge.challengerColor === 'white' ? challenge.challengerId : challenge.opponentId,
+          blackPlayer: challenge.challengerColor === 'black' ? challenge.challengerId : challenge.opponentId,
+          timeControl: tc,
+          rated: challenge.rated,
+          status: 'active',
+          result: null,
+          winner: null,
+          moves: [],
+          moveHistory: [],
+          boardState: JSON.stringify(INITIAL_BOARD),
+          currentTurn: 'w',
+          lastMove: null,
+          whiteTimeMs: baseTimeMs,
+          blackTimeMs: baseTimeMs,
+          lastMoveAt: serverTimestamp(),
+          ratingChanges: {},
+          createdAt: serverTimestamp(),
+          startedAt: serverTimestamp()
+        });
+
+        // Update challenge with real game ID
+        await updateDoc(doc(db, 'challenges', challenge.id), {
+          status: 'accepted',
+          gameId: gameRef.id,
+          acceptedAt: serverTimestamp()
+        });
+
+        // Now redirect with real game ID
+        window.location.href = `game.html?gameId=${gameRef.id}`;
+      } catch (e) {
+        console.error('Accept challenge failed:', e);
+        showToast('Error', 'Failed to create game. Try again.', 'error');
+      }
+    };
+
+    window.declineIncomingChallenge = async () => {
+      if (!activeIncoming) return;
+      const declineId = activeIncoming.id;
+      window.hideIncomingChallenge();
+      incomingChallenges = incomingChallenges.filter(c => c.id !== declineId);
+      try {
+        await updateDoc(doc(db, 'challenges', declineId), { status: 'declined' });
+        showToast('Declined', 'Invite dismissed', 'info');
+      } catch (e) {
+        console.error(e);
+        showToast('Error', e.message || 'Unable to decline challenge', 'error');
+      }
+    };
+
+    async function loadData() {
+      try {
+        // Parallel loading - MUCH FASTER
+        const [userDoc, usersSnap] = await Promise.all([
+          getDoc(doc(db, 'users', currentUser.uid)),
+          getDocs(collection(db, 'users'))
+        ]);
+
+        if (userDoc.exists()) {
+          userProfile = userDoc.data();
+        } else {
+          userProfile = { friends: [], friendRequests: [], sentRequests: [] };
+        }
+
+        allUsers = [];
+        usersSnap.forEach(d => allUsers.push(d.data()));
+
+        // Save to cache for next time
+        saveToCache();
+
+        renderAll();
+        startChallengeRealtime();
+      } catch (e) {
+        console.error('Load error:', e);
+      }
+    }
+
+    function renderAll() {
+      // Update notification badge
+      const requestCount = userProfile?.friendRequests?.length || 0;
+      if (requestCount > 0) {
+        document.getElementById('notif-badge').textContent = requestCount;
+        document.getElementById('notif-badge').classList.remove('hidden');
+      }
+
+      loadFriendRequests();
+      loadSentRequests();
+      loadFriends();
+    }
+
+    function loadFriendRequests() {
+      const requests = userProfile.friendRequests || [];
+      const section = document.getElementById('requests-section');
+      const list = document.getElementById('requests-list');
+      const count = document.getElementById('requests-count');
+
+      if (requests.length > 0) {
+        section.classList.remove('hidden');
+        count.textContent = requests.length;
+
+        list.innerHTML = requests.map(uid => {
+          const user = allUsers.find(u => u.uid === uid);
+          if (!user) return '';
+
+          return `
+            <div class="flex items-center justify-between p-4 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 grid place-items-center text-xl font-bold">
+                  ${user.username.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <div class="font-semibold text-lg">${user.username}</div>
+                  <div class="text-sm text-stone-400">${user.rating || 500} rating • ${user.wins || 0}W / ${user.losses || 0}L</div>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="acceptRequest('${uid}')" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 font-semibold transition-colors">
+                  Accept
+                </button>
+                <button onclick="rejectRequest('${uid}')" class="px-4 py-2 rounded-xl bg-red-500/20 text-red-400 hover:bg-red-500/30 font-semibold transition-colors">
+                  Reject
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        section.classList.add('hidden');
+      }
+    }
+
+    function loadSentRequests() {
+      const sent = userProfile.sentRequests || [];
+      const section = document.getElementById('sent-section');
+      const list = document.getElementById('sent-list');
+      const count = document.getElementById('sent-count');
+
+      if (sent.length > 0) {
+        section.classList.remove('hidden');
+        count.textContent = sent.length;
+
+        list.innerHTML = sent.map(uid => {
+          const user = allUsers.find(u => u.uid === uid);
+          if (!user) return '';
+
+          return `
+            <div class="flex items-center justify-between p-4 rounded-xl bg-purple-500/10 border border-purple-500/20">
+              <div class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-400 to-pink-500 grid place-items-center text-xl font-bold">
+                  ${user.username.charAt(0).toUpperCase()}
+                </div>
+                <div>
+                  <div class="font-semibold text-lg">${user.username}</div>
+                  <div class="text-sm text-stone-400">Request pending...</div>
+                </div>
+              </div>
+              <button onclick="cancelRequest('${uid}')" class="px-4 py-2 rounded-xl bg-neutral-700 hover:bg-neutral-600 font-semibold transition-colors">
+                Cancel
+              </button>
+            </div>
+          `;
+        }).join('');
+      } else {
+        section.classList.add('hidden');
+      }
+    }
+
+    function loadFriends() {
+      const friends = userProfile.friends || [];
+      const list = document.getElementById('friends-list');
+      const count = document.getElementById('friends-count');
+
+      count.textContent = friends.length;
+
+      if (friends.length > 0) {
+        list.innerHTML = friends.map(uid => {
+          const user = allUsers.find(u => u.uid === uid);
+          if (!user) return '';
+
+          const isOnline = user.status === 'online';
+
+          return `
+            <div class="flex items-center justify-between p-4 rounded-xl bg-neutral-800/50 border border-stone-700/50 hover:border-amber-500/30 transition-all">
+              <div class="flex items-center gap-4">
+                <div class="relative">
+                  <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 grid place-items-center text-2xl font-bold">
+                    ${user.username.charAt(0).toUpperCase()}
+                  </div>
+                  <div class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-stone-800 ${isOnline ? 'bg-emerald-400' : 'bg-neutral-500'}"></div>
+                </div>
+                <div>
+                  <div class="font-semibold text-lg">${user.username}</div>
+                  <div class="text-sm text-stone-400">
+                    ${user.rating || 500} rating • ${user.wins || 0}W / ${user.losses || 0}L
+                    <span class="ml-2 ${isOnline ? 'text-emerald-400' : 'text-stone-500'}">${isOnline ? '● Online' : '○ Offline'}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="openChallengeModal('${uid}')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 font-semibold transition-colors">
+                  Challenge
+                </button>
+                <button onclick="removeFriend('${uid}')" class="px-4 py-2 rounded-xl bg-neutral-700 hover:bg-red-500/30 hover:text-red-400 font-semibold transition-colors" title="Remove friend">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        list.innerHTML = `
+          <div class="text-center py-8 text-stone-400">
+            <svg class="w-16 h-16 mx-auto mb-4 opacity-30" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <p class="text-lg mb-2">No friends yet</p>
+            <p class="text-sm">Search for users above to add friends!</p>
+          </div>
+        `;
+      }
+    }
+
+    // Search
+    document.getElementById('search-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const searchTerm = document.getElementById('search-input').value.trim().toLowerCase();
+      if (!searchTerm) return;
+
+      const results = allUsers.filter(u =>
+        u.uid !== currentUser.uid &&
+        !userProfile.friends?.includes(u.uid) &&
+        !userProfile.sentRequests?.includes(u.uid) &&
+        u.username?.toLowerCase().includes(searchTerm)
+      );
+
+      const resultsDiv = document.getElementById('search-results');
+      const list = document.getElementById('search-list');
+
+      resultsDiv.classList.remove('hidden');
+
+      if (results.length > 0) {
+        list.innerHTML = results.map(user => `
+          <div class="flex items-center justify-between p-4 rounded-xl bg-neutral-800/50 border border-stone-700/50">
+            <div class="flex items-center gap-4">
+              <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-400 to-rose-500 grid place-items-center text-xl font-bold">
+                ${user.username.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <div class="font-semibold">${user.username}</div>
+                <div class="text-sm text-stone-400">${user.rating || 500} rating • ${user.wins || 0}W</div>
+              </div>
+            </div>
+            <button onclick="sendRequest('${user.uid}')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 font-semibold transition-colors">
+              Add Friend
+            </button>
+          </div>
+        `).join('');
+      } else {
+        list.innerHTML = '<div class="text-center py-4 text-stone-400">No users found</div>';
+      }
+    });
+
+    // Send friend request - FAST: No full reload
+    window.sendRequest = async (toUid) => {
+      const btn = event.target;
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
+      try {
+        // Parallel updates - FAST
+        await Promise.all([
+          updateDoc(doc(db, 'users', toUid), {
+            friendRequests: arrayUnion(currentUser.uid)
+          }),
+          updateDoc(doc(db, 'users', currentUser.uid), {
+            sentRequests: arrayUnion(toUid)
+          })
+        ]);
+
+        // Update local state instantly - NO RELOAD
+        userProfile.sentRequests = userProfile.sentRequests || [];
+        userProfile.sentRequests.push(toUid);
+
+        // Clear cache so next page load gets fresh data
+        sessionStorage.removeItem('friendsPageData');
+
+        btn.textContent = '✓ Sent!';
+        btn.classList.remove('bg-amber-500', 'hover:bg-amber-600');
+        btn.classList.add('bg-emerald-500');
+
+        // Hide search results after 500ms
+        setTimeout(() => {
+          document.getElementById('search-results').classList.add('hidden');
+          document.getElementById('search-input').value = '';
+          loadSentRequests(); // Just update sent requests section
+        }, 500);
+
+      } catch (e) {
+        console.error(e);
+        btn.textContent = 'Error!';
+        btn.classList.add('bg-red-500');
+        showToast('Error', e.message, 'error');
+      }
+    };
+
+    // Accept request - FAST
+    window.acceptRequest = async (fromUid) => {
+      try {
+        // Parallel updates - FAST
+        await Promise.all([
+          updateDoc(doc(db, 'users', currentUser.uid), {
+            friends: arrayUnion(fromUid),
+            friendRequests: arrayRemove(fromUid)
+          }),
+          updateDoc(doc(db, 'users', fromUid), {
+            friends: arrayUnion(currentUser.uid),
+            sentRequests: arrayRemove(currentUser.uid)
+          })
+        ]);
+
+        // Update local state
+        userProfile.friends = userProfile.friends || [];
+        userProfile.friends.push(fromUid);
+        userProfile.friendRequests = (userProfile.friendRequests || []).filter(id => id !== fromUid);
+
+        sessionStorage.removeItem('friendsPageData');
+
+        showToast('Success', 'Friend added!', 'success');
+        renderAll(); // Quick re-render
+      } catch (e) {
+        console.error(e);
+        showToast('Error', e.message, 'error');
+      }
+    };
+
+    // Reject request - FAST
+    window.rejectRequest = async (fromUid) => {
+      try {
+        await Promise.all([
+          updateDoc(doc(db, 'users', currentUser.uid), {
+            friendRequests: arrayRemove(fromUid)
+          }),
+          updateDoc(doc(db, 'users', fromUid), {
+            sentRequests: arrayRemove(currentUser.uid)
+          })
+        ]);
+
+        userProfile.friendRequests = (userProfile.friendRequests || []).filter(id => id !== fromUid);
+        sessionStorage.removeItem('friendsPageData');
+        renderAll();
+      } catch (e) {
+        console.error(e);
+        showToast('Error', e.message, 'error');
+      }
+    };
+
+    // Cancel sent request - FAST
+    window.cancelRequest = async (toUid) => {
+      try {
+        await Promise.all([
+          updateDoc(doc(db, 'users', currentUser.uid), {
+            sentRequests: arrayRemove(toUid)
+          }),
+          updateDoc(doc(db, 'users', toUid), {
+            friendRequests: arrayRemove(currentUser.uid)
+          })
+        ]);
+
+        userProfile.sentRequests = (userProfile.sentRequests || []).filter(id => id !== toUid);
+        sessionStorage.removeItem('friendsPageData');
+        renderAll();
+      } catch (e) {
+        console.error(e);
+        showToast('Error', e.message, 'error');
+      }
+    };
+
+    // Remove friend - FAST
+    window.removeFriend = async (friendUid) => {
+      const confirmed = await showConfirmModal('Remove Friend', 'Remove this friend from your list?', 'Remove', 'Cancel');
+      if (!confirmed) return;
+
+      try {
+        await Promise.all([
+          updateDoc(doc(db, 'users', currentUser.uid), {
+            friends: arrayRemove(friendUid)
+          }),
+          updateDoc(doc(db, 'users', friendUid), {
+            friends: arrayRemove(currentUser.uid)
+          })
+        ]);
+
+        userProfile.friends = (userProfile.friends || []).filter(id => id !== friendUid);
+        sessionStorage.removeItem('friendsPageData');
+        renderAll();
+      } catch (e) {
+        console.error(e);
+        showToast('Error', e.message, 'error');
+      }
+    };
+
+    // Challenge Modal Functions
+    window.openChallengeModal = (uid) => {
+      challengeSettings.opponentUid = uid;
+
+      // Reset to defaults
+      challengeSettings.timeControl = '5';
+      challengeSettings.color = 'random';
+      challengeSettings.rated = true;
+
+      // Update UI selections
+      document.querySelectorAll('.time-btn').forEach(btn => {
+        btn.classList.remove('border-cyan-500', 'text-amber-400');
+        btn.classList.add('border-stone-700');
+        if (btn.dataset.time === '5') {
+          btn.classList.add('border-cyan-500', 'text-amber-400');
+          btn.classList.remove('border-stone-700');
+        }
+      });
+
+      document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.classList.remove('border-cyan-500', 'text-amber-400');
+        btn.classList.add('border-stone-700');
+        if (btn.dataset.color === 'random') {
+          btn.classList.add('border-cyan-500', 'text-amber-400');
+          btn.classList.remove('border-stone-700');
+        }
+      });
+
+      document.querySelectorAll('.rated-btn').forEach(btn => {
+        btn.classList.remove('border-cyan-500', 'text-amber-400');
+        btn.classList.add('border-stone-700');
+        if (btn.dataset.rated === 'true') {
+          btn.classList.add('border-cyan-500', 'text-amber-400');
+          btn.classList.remove('border-stone-700');
+        }
+      });
+
+      // Load opponent info
+      const opponent = allUsers.find(u => u.uid === uid);
+      if (opponent) {
+        document.getElementById('opponent-avatar').textContent = opponent.username.charAt(0).toUpperCase();
+        document.getElementById('opponent-name').textContent = opponent.username;
+        document.getElementById('opponent-stats').textContent = `${opponent.rating || 500} rating • ${opponent.wins || 0}W / ${opponent.losses || 0}L`;
+      }
+
+      document.getElementById('challenge-modal').classList.remove('hidden');
+    };
+
+    window.closeChallengeModal = () => {
+      document.getElementById('challenge-modal').classList.add('hidden');
+    };
+
+    window.selectTime = (time) => {
+      challengeSettings.timeControl = time;
+      document.querySelectorAll('.time-btn').forEach(btn => {
+        btn.classList.remove('border-cyan-500', 'text-amber-400');
+        btn.classList.add('border-stone-700');
+        if (btn.dataset.time === time) {
+          btn.classList.add('border-cyan-500', 'text-amber-400');
+          btn.classList.remove('border-stone-700');
+        }
+      });
+    };
+
+    window.selectColor = (color) => {
+      challengeSettings.color = color;
+      document.querySelectorAll('.color-btn').forEach(btn => {
+        btn.classList.remove('border-cyan-500', 'text-amber-400');
+        btn.classList.add('border-stone-700');
+        if (btn.dataset.color === color) {
+          btn.classList.add('border-cyan-500', 'text-amber-400');
+          btn.classList.remove('border-stone-700');
+        }
+      });
+    };
+
+    window.selectRated = (rated) => {
+      challengeSettings.rated = rated;
+      document.querySelectorAll('.rated-btn').forEach(btn => {
+        btn.classList.remove('border-cyan-500', 'text-amber-400');
+        btn.classList.add('border-stone-700');
+        if (btn.dataset.rated === String(rated)) {
+          btn.classList.add('border-cyan-500', 'text-amber-400');
+          btn.classList.remove('border-stone-700');
+        }
+      });
+    };
+
+    window.sendChallenge = async () => {
+      if (!challengeSettings.opponentUid) {
+        showToast('Select friend', 'Choose who you want to challenge first.', 'error');
+        return;
+      }
+
+      // Close modal immediately
+      closeChallengeModal();
+
+      // Determine colors
+      let challengerColor = challengeSettings.color;
+      if (challengerColor === 'random') {
+        challengerColor = Math.random() < 0.5 ? 'white' : 'black';
+      }
+
+      // Generate challenge ID locally
+      const tempId = 'c_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+
+      // Store challenge data for retry if needed
+      const challengeData = {
+        tempId: tempId,
+        challengerId: currentUser.uid,
+        challengerName: userProfile.username,
+        challengerRating: userProfile.rating || 500,
+        opponentId: challengeSettings.opponentUid,
+        timeControl: parseInt(challengeSettings.timeControl),
+        challengerColor: challengerColor,
+        opponentColor: challengerColor === 'white' ? 'black' : 'white',
+        rated: challengeSettings.rated,
+        status: 'pending',
+        createdAt: serverTimestamp(),
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+      };
+
+      // Create challenge FIRST, then redirect (fast operation)
+      try {
+        await addDoc(collection(db, 'challenges'), challengeData);
+        // Redirect after challenge is created
+        window.location.href = `game.html?challengeId=${tempId}&pending=1&opponent=${challengeSettings.opponentUid}&tc=${challengeSettings.timeControl}&color=${challengerColor}&rated=${challengeSettings.rated}`;
+      } catch (e) {
+        console.error('Challenge create failed:', e);
+        showToast('Error', 'Could not create challenge. Try again.', 'error');
+      }
+    };
+  </script>
+</body>
+
+</html>
