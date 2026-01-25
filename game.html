@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Chess Game | NaughtyChess</title>
-  
+
   <!-- PWA Meta Tags -->
   <meta name="theme-color" content="#f59e0b">
   <meta name="mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="icon" type="image/png" sizes="192x192" href="/assets/icons/icon-192x192.png">
   <link rel="apple-touch-icon" href="/assets/icons/icon-192x192.png">
-  
+
   <!-- Preconnect for faster loading -->
   <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
@@ -906,7 +906,7 @@
       queenDeath: 'assets/sound effects/Queen death.mp3',
       kingDeath: 'assets/sound effects/king checkmate and resign game.mp3',
       pieceDeath: 'assets/sound effects/everyone death except queen.mp3',
-      kingCheck: 'assets/sound effects/king check.webm'
+      kingCheck: 'assets/sound effects/king check.mp3'
     };
 
     // Pre-load audio elements for instant playback
@@ -983,6 +983,7 @@
       if (!capturedPiece) return null;
       const pieceType = capturedPiece[1];
       if (pieceType === 'Q') return 'queenDeath';
+      // King capture is impossible in standard chess, but keeping for completeness
       if (pieceType === 'K') return 'kingDeath';
       return 'pieceDeath';
     }
@@ -3529,10 +3530,10 @@
       };
     }
 
-  </script>  
+  </script>
   <script>
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      navigator.serviceWorker.register('/sw.js').catch(() => { });
     }
   </script>
 
